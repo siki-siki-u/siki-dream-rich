@@ -65,7 +65,9 @@ async function handleKisIndex(req, res) {
     items = items.concat(got);
   }
   // 1분간 CDN 캐시 — 여러 기기/새로고침이 KIS를 매번 때리지 않도록
-  res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
+  // 실패가 섞인 응답은 캐시하지 않음
+  var hasErr = items.some(function(x) { return x.error; });
+  res.setHeader('Cache-Control', hasErr ? 'no-store' : 's-maxage=60, stale-while-revalidate=300');
   res.json({ source: 'KIS', at: new Date().toISOString(), items: items });
 }
 
