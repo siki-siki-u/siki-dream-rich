@@ -610,6 +610,7 @@ body.guest-mode #mock-list{filter:blur(7px);user-select:none;pointer-events:none
       <div class="nav-item" onclick="showPage('market',this);closeSidebar()"><span class="icon">📊</span> 마켓 현황</div>
 
       <div class="nav-label">투자공부</div>
+      <div class="nav-item" onclick="showPage('inv-status',this);closeSidebar()"><span class="icon">📈</span> 투자 현황</div>
       <div class="nav-item" onclick="showPage('inv-study',this);closeSidebar()"><span class="icon">📚</span> 투자 공부</div>
       <div class="nav-item" onclick="showPage('compound',this);closeSidebar()"><span class="icon">🎯</span> 투자 목표</div>
       <div class="nav-item" onclick="showPage('journal',this);closeSidebar()"><span class="icon">📝</span> 투자 일지</div>
@@ -1366,24 +1367,12 @@ body.guest-mode #mock-list{filter:blur(7px);user-select:none;pointer-events:none
     <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem;flex-wrap:nowrap">
       <div style="min-width:0">
         <h2>📊 글로벌 마켓 현황</h2>
-        <p>실시간 지수 · S&P 섹터 히트맵 · 환율 · 원자재</p>
+        <p>VIX · 엔/달러 환율 · S&P 섹터 히트맵 · 환율 · 원자재 · 크립토</p>
       </div>
       <button id="econ-notify-btn" onclick="toggleEconNotify()" style="display:none;flex-shrink:0;padding:.4rem .75rem;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-size:.78rem;cursor:pointer;white-space:nowrap;font-family:inherit;transition:all .2s">🔔 알림 켜기</button>
     </div>
 
-    <!-- 주요 지수 (Yahoo 실제 지수값, /api/stock-price 배치) -->
-    <div class="card" style="margin-bottom:1.5rem">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.9rem;gap:.6rem">
-        <div>
-          <div style="font-size:1rem;font-weight:700;color:var(--text)">📈 주요 지수</div>
-          <div id="idx-updated" style="font-size:.72rem;color:var(--muted);margin-top:.2rem">불러오는 중...</div>
-        </div>
-        <button onclick="loadIndices()" class="btn btn-ghost" style="font-size:.72rem;padding:.25rem .6rem;flex-shrink:0">↻ 새로고침</button>
-      </div>
-      <div id="idx-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.6rem"></div>
-    </div>
-
-    <!-- 환율/원자재/크립토 오버뷰 -->
+    <!-- 환율/크립토 오버뷰 (지수는 투자공부 탭으로 이동) -->
     <div class="card" style="padding:0;overflow:hidden;margin-bottom:1.5rem">
       <div class="tradingview-widget-container" style="height:500px">
         <div class="tradingview-widget-container__widget" style="height:100%"></div>
@@ -1702,46 +1691,107 @@ body.guest-mode #mock-list{filter:blur(7px);user-select:none;pointer-events:none
     </div>
   </div>
 
-  <!-- 토스증권API 테스트 -->
-  <div class="page" id="page-sectormap">
-    <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem;flex-wrap:wrap">
-      <div style="min-width:0">
-        <h2>🧪 토스증권API 테스트</h2>
-        <p>계좌 현황 · 종목 검색 · 섹터맵 — 토스증권 Open API 연동 테스트 공간이에요</p>
-      </div>
-      <button id="sectormap-demo-btn" onclick="toggleSectorMapDemo()" style="flex-shrink:0;padding:.4rem .75rem;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-size:.78rem;cursor:pointer;white-space:nowrap;font-family:inherit;transition:all .2s">샘플로 미리보기</button>
+  <!-- 투자 현황 -->
+  <div class="page" id="page-inv-status">
+    <div class="page-header">
+      <h2>📈 투자 현황</h2>
+      <p>한국투자증권 Open API로 가져온 실제 보유종목 · 자동 연동</p>
     </div>
 
-    <!-- 내 계좌 현황 -->
-    <div class="card" style="margin-bottom:1rem;padding:.9rem 1rem">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.5rem">
-        <div style="font-weight:700">💼 내 계좌 현황</div>
-        <button onclick="loadTossHoldings()" style="padding:.35rem .7rem;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:.75rem;cursor:pointer;font-family:inherit">계좌 불러오기</button>
+    <div class="stats-row" id="inv-status-summary" style="grid-template-columns:repeat(3,1fr)"></div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:.6rem">
+        <button onclick="renderInvStatus()" style="padding:.35rem .6rem;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-size:.72rem;cursor:pointer;font-family:inherit">🔄 새로고침</button>
       </div>
-      <div id="toss-holdings-body" style="font-size:.82rem;color:var(--muted)">"계좌 불러오기" 버튼을 눌러서 실제 계좌 데이터를 가져와요</div>
+      <div id="inv-status-body">
+        <div style="text-align:center;color:var(--muted);padding:2rem 0;font-size:.85rem">불러오는 중...</div>
+      </div>
     </div>
 
-    <!-- 종목 검색 → 섹터에 추가 -->
-    <div class="card" style="margin-bottom:1rem;padding:.9rem 1rem">
-      <div style="font-weight:700;margin-bottom:.5rem">🔍 종목 검색해서 섹터에 추가</div>
-      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem">
-        <input id="toss-search-input" placeholder="종목명 또는 종목코드 (예: 삼성전자, 005930)" style="flex:1;min-width:200px;padding:.5rem .7rem;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:.82rem;font-family:inherit" onkeydown="if(event.key==='Enter')searchTossStocks()">
-        <button onclick="searchTossStocks()" style="padding:.5rem 1rem;border-radius:8px;border:1px solid var(--border);background:var(--accent);color:#fff;font-size:.8rem;cursor:pointer;font-family:inherit">검색</button>
-      </div>
-      <div id="toss-search-results" style="display:flex;flex-direction:column;gap:.4rem"></div>
-    </div>
-
-    <div style="display:flex;gap:1rem;flex-wrap:wrap">
-      <div class="card" id="sectormap-grid" style="flex:1 1 60%;min-width:280px;padding:.8rem"></div>
-      <div class="card" id="sectormap-detail" style="flex:1 1 34%;min-width:240px;padding:.8rem"></div>
-    </div>
+    <p style="font-size:.72rem;color:var(--muted);line-height:1.6">한국투자증권 실전투자 계좌에 직접 연결돼 있어 수동 입력 없이 항상 최신 상태예요. 수익률은 매입가 대비 누적 수익률이에요.</p>
   </div>
 
   <!-- 투자 공부 -->
   <div class="page" id="page-inv-study">
     <div class="page-header">
       <h2>📚 투자 공부</h2>
-      <p>준비 중이에요</p>
+      <p>관심종목 시세부터 하나씩 채워나가요</p>
+    </div>
+
+    <div style="display:flex;gap:.4rem;margin-bottom:1rem;overflow-x:auto" id="inv-study-tabs">
+      <button class="is-tab-btn active" data-tab="watch" onclick="setInvStudyTab('watch')" style="background:var(--accent);color:#fff;border:none;font-size:.8rem;padding:.45rem .9rem;border-radius:18px;cursor:pointer;font-family:inherit;font-weight:600;white-space:nowrap">⭐ 관심종목</button>
+      <button class="is-tab-btn" data-tab="index" onclick="setInvStudyTab('index')" style="background:transparent;color:var(--muted);border:none;font-size:.8rem;padding:.45rem .9rem;border-radius:18px;cursor:pointer;font-family:inherit;font-weight:600;white-space:nowrap">📈 지수</button>
+    </div>
+
+    <!-- 관심종목 탭 -->
+    <div id="inv-study-panel-watch" class="inv-study-panel">
+      <div class="card" style="margin-bottom:1rem">
+        <div style="font-weight:700;margin-bottom:.5rem;font-size:.88rem">🔍 종목 검색해서 추가</div>
+        <div style="display:flex;gap:.3rem;margin-bottom:.6rem">
+          <button class="iw-type-btn active" data-type="KR" onclick="setIwSearchType('KR')" style="flex:1;padding:.4rem;border-radius:7px;border:1px solid var(--accent);background:rgba(108,138,255,.15);color:var(--accent);font-size:.78rem;font-weight:600;cursor:pointer;font-family:inherit">🇰🇷 국내</button>
+          <button class="iw-type-btn" data-type="US" onclick="setIwSearchType('US')" style="flex:1;padding:.4rem;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:.78rem;font-weight:600;cursor:pointer;font-family:inherit">🇺🇸 해외</button>
+          <button class="iw-type-btn" data-type="CRYPTO" onclick="setIwSearchType('CRYPTO')" style="flex:1;padding:.4rem;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:.78rem;font-weight:600;cursor:pointer;font-family:inherit">💰 코인</button>
+        </div>
+        <div style="display:flex;gap:.5rem">
+          <input id="iw-search-input" placeholder="종목명 또는 코드" style="flex:1;padding:.5rem .7rem;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:.82rem;font-family:inherit" onkeydown="if(event.key==='Enter')searchIwStocks()">
+          <button onclick="searchIwStocks()" style="padding:.5rem 1rem;border-radius:8px;border:1px solid var(--border);background:var(--accent);color:#fff;font-size:.8rem;cursor:pointer;font-family:inherit">검색</button>
+        </div>
+        <div id="iw-search-results" style="display:flex;flex-direction:column;gap:.4rem;margin-top:.6rem"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem">
+          <div style="font-weight:700;font-size:.88rem">⭐ 관심종목 시세</div>
+          <button onclick="renderWatchStocks()" style="padding:.3rem .6rem;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-size:.72rem;cursor:pointer;font-family:inherit">🔄 새로고침</button>
+        </div>
+        <div id="iw-watch-list" style="display:flex;flex-direction:column;gap:.4rem"></div>
+      </div>
+    </div>
+
+    <!-- 지수 탭: 코스피/코스닥/나스닥/S&P 카드 그리드 (좁고 길게) -->
+    <div id="inv-study-panel-index" class="inv-study-panel" style="display:none">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem">
+        <div class="card" style="padding:0;overflow:hidden">
+          <div style="padding:.6rem .8rem .3rem;font-weight:700;font-size:.82rem">🇰🇷 코스피</div>
+          <div class="tradingview-widget-container" style="height:620px">
+            <div class="tradingview-widget-container__widget" style="height:100%"></div>
+            <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+            { "autosize": true, "symbol": "KRX:KOSPI", "interval": "D", "timezone": "Asia/Seoul", "theme": "dark", "style": "1", "locale": "kr", "isTransparent": true, "backgroundColor": "rgba(0, 0, 0, 0)" }
+            </script>
+          </div>
+        </div>
+
+        <div class="card" style="padding:0;overflow:hidden">
+          <div style="padding:.6rem .8rem .3rem;font-weight:700;font-size:.82rem">📊 코스닥</div>
+          <div class="tradingview-widget-container" style="height:620px">
+            <div class="tradingview-widget-container__widget" style="height:100%"></div>
+            <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+            { "autosize": true, "symbol": "KRX:KOSDAQ", "interval": "D", "timezone": "Asia/Seoul", "theme": "dark", "style": "1", "locale": "kr", "isTransparent": true, "backgroundColor": "rgba(0, 0, 0, 0)" }
+            </script>
+          </div>
+        </div>
+
+        <div class="card" style="padding:0;overflow:hidden">
+          <div style="padding:.6rem .8rem .3rem;font-weight:700;font-size:.82rem">🇺🇸 나스닥</div>
+          <div class="tradingview-widget-container" style="height:620px">
+            <div class="tradingview-widget-container__widget" style="height:100%"></div>
+            <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+            { "autosize": true, "symbol": "FOREXCOM:NSXUSD", "interval": "D", "timezone": "Asia/Seoul", "theme": "dark", "style": "1", "locale": "kr", "isTransparent": true, "backgroundColor": "rgba(0, 0, 0, 0)" }
+            </script>
+          </div>
+        </div>
+
+        <div class="card" style="padding:0;overflow:hidden">
+          <div style="padding:.6rem .8rem .3rem;font-weight:700;font-size:.82rem">💹 S&P</div>
+          <div class="tradingview-widget-container" style="height:620px">
+            <div class="tradingview-widget-container__widget" style="height:100%"></div>
+            <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+            { "autosize": true, "symbol": "FOREXCOM:SPXUSD", "interval": "D", "timezone": "Asia/Seoul", "theme": "dark", "style": "1", "locale": "kr", "isTransparent": true, "backgroundColor": "rgba(0, 0, 0, 0)" }
+            </script>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -2687,8 +2737,9 @@ function showPage(id, el) {
   if(id==='bot-settings') { renderBotSettings(); }
   if(id==='gifts')       { renderGiftList(); }
   if(id==='condolences') { renderCondolenceList(); }
-  if(id==='market')  { loadIndices(); loadVix('1mo'); loadYen('3mo'); loadEconCalendar(); loadEarningsCalendar(); }
-  if(id==='sectormap') { renderSectorMap(); }
+  if(id==='market')  { loadVix('1mo'); loadYen('3mo'); loadEconCalendar(); loadEarningsCalendar(); }
+  if(id==='inv-status') { renderInvStatus(); }
+  if(id==='inv-study') { renderWatchStocks(); }
   if(id==='mock-invest') { syncAndRenderMockInvest(); }
   if(id==='invest-terms') { renderInvestTerms(); }
   if(id==='compound') { renderCompound(); }
@@ -4525,55 +4576,6 @@ async function fetchPeRatio() {
   }
 }
 
-// ── 주요 지수 (실제 지수값) ──
-var INDEX_LIST = [
-  { sym: '^KS11',     name: '코스피',     flag: '🇰🇷' },
-  { sym: '^KQ11',     name: '코스닥',     flag: '🇰🇷' },
-  { sym: '^GSPC',     name: 'S&P 500',   flag: '🇺🇸' },
-  { sym: '^IXIC',     name: '나스닥',     flag: '🇺🇸' },
-  { sym: '^DJI',      name: '다우존스',   flag: '🇺🇸' },
-  { sym: '^N225',     name: '닛케이 225', flag: '🇯🇵' },
-  { sym: '^HSI',      name: '항셍',       flag: '🇭🇰' },
-  { sym: '000001.SS', name: '상해종합',   flag: '🇨🇳' }
-];
-async function loadIndices() {
-  var grid = document.getElementById('idx-grid');
-  var upd = document.getElementById('idx-updated');
-  if (!grid) return;
-  try {
-    var q = INDEX_LIST.map(function(it) { return encodeURIComponent(it.sym) + ':US'; }).join(',');
-    var res = await fetchWithTimeout('/api/stock-price?tickers=' + q, 15000);
-    if (!res || !res.ok) throw new Error('서버 오류');
-    var data = await res.json();
-    var r = data.results || {};
-    grid.innerHTML = INDEX_LIST.map(function(it) {
-      var d = r[it.sym];
-      if (!d) {
-        return '<div style="background:var(--surface2);border-radius:10px;padding:.75rem .85rem">' +
-          '<div style="font-size:.78rem;color:var(--muted)">' + it.flag + ' ' + it.name + '</div>' +
-          '<div style="font-size:.85rem;color:var(--muted);margin-top:.35rem">데이터 없음</div></div>';
-      }
-      var up = d.change >= 0;
-      var col = d.change === 0 ? 'var(--muted)' : up ? '#ff5c7a' : '#4c8dff'; // 국내 관례: 상승 빨강, 하락 파랑
-      var sign = up ? '+' : '';
-      var arrow = d.change === 0 ? '' : up ? '▲ ' : '▼ ';
-      return '<div style="background:var(--surface2);border-radius:10px;padding:.75rem .85rem;min-width:0">' +
-        '<div style="font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + it.flag + ' ' + it.name + '</div>' +
-        '<div style="font-size:1.15rem;font-weight:700;font-family:JetBrains Mono,monospace;color:var(--text);margin-top:.25rem">' +
-          d.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</div>' +
-        '<div style="font-size:.75rem;font-family:JetBrains Mono,monospace;color:' + col + ';margin-top:.15rem">' +
-          arrow + Math.abs(d.change).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
-          ' (' + sign + d.changeP.toFixed(2) + '%)</div></div>';
-    }).join('');
-    if (upd) {
-      var now = new Date();
-      upd.textContent = '전일 종가 대비 · ' + now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0') + ' 기준 (Yahoo Finance, 약간 지연될 수 있음)';
-    }
-  } catch (e) {
-    if (upd) upd.textContent = '지수를 불러오지 못했어요: ' + e.message;
-  }
-}
-
 async function loadVix(range) {
   currentVixRange = range || currentVixRange;
   ['1mo','3mo','6mo','1y'].forEach(function(r){
@@ -5752,263 +5754,148 @@ function declineWebAuthn() {
   dismissWebAuthn();
 }
 
-// ── 토스증권 API 테스트: 계좌 현황 ──
-async function loadTossHoldings() {
-  var body = document.getElementById('toss-holdings-body');
-  if (!body) return;
-  body.innerHTML = '불러오는 중...';
-  try {
-    var res = await fetchWithTimeout('/api/toss?action=holdings', 15000);
-    var json = await res.json();
-    if (!res.ok) throw new Error((json && json.error) || ('HTTP ' + res.status));
-    var r = json.result;
-    if (!r) { body.innerHTML = json.message || '데이터가 없어요'; return; }
-    var pl = r.profitLoss || {};
-    var mv = r.marketValue || {};
-    var plKrw = Number((pl.amount && pl.amount.krw) || 0);
-    var plRate = Number(pl.rate || 0) * 100;
-    var mvKrw = Number((mv.amount && mv.amount.krw) || 0);
-    var plColor = plKrw >= 0 ? '#52d9a3' : '#f87171';
-    var itemsHtml = (r.items || []).map(function(it) {
-      var itPl = Number((it.profitLoss && it.profitLoss.rate) || 0) * 100;
-      var itColor = itPl >= 0 ? '#52d9a3' : '#f87171';
-      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:.45rem .6rem;background:var(--surface2);border-radius:8px">' +
-        '<span style="font-size:.8rem;color:var(--text)">' + it.name + ' <span style="color:var(--muted);font-size:.7rem">' + it.quantity + '주</span></span>' +
-        '<span style="font-size:.8rem;font-weight:700;color:' + itColor + '">' + (itPl >= 0 ? '+' : '') + itPl.toFixed(2) + '%</span>' +
-        '</div>';
-    }).join('');
-    body.innerHTML =
-      '<div style="display:flex;gap:1.2rem;flex-wrap:wrap;margin-bottom:.7rem">' +
-      '<div><div style="color:var(--muted);font-size:.72rem">평가금액</div><div style="font-weight:700;font-size:.95rem;color:var(--text)">₩' + mvKrw.toLocaleString() + '</div></div>' +
-      '<div><div style="color:var(--muted);font-size:.72rem">평가손익</div><div style="font-weight:700;font-size:.95rem;color:' + plColor + '">' + (plKrw >= 0 ? '+' : '') + plKrw.toLocaleString() + ' (' + (plRate >= 0 ? '+' : '') + plRate.toFixed(2) + '%)</div></div>' +
-      '</div>' +
-      '<div style="display:flex;flex-direction:column;gap:.35rem">' + (itemsHtml || '<div style="color:var(--muted);font-size:.8rem">보유 종목이 없어요</div>') + '</div>';
-  } catch (e) {
-    body.innerHTML = '<span style="color:#f87171">불러오기 실패: ' + e.message + '</span>';
-  }
+// ── 투자 공부: 탭 전환 ──
+function setInvStudyTab(tab) {
+  document.querySelectorAll('#inv-study-tabs .is-tab-btn').forEach(function(b) {
+    var active = b.dataset.tab === tab;
+    b.classList.toggle('active', active);
+    b.style.background = active ? 'var(--accent)' : 'transparent';
+    b.style.color = active ? '#fff' : 'var(--muted)';
+  });
+  document.querySelectorAll('.inv-study-panel').forEach(function(p) { p.style.display = p.id === 'inv-study-panel-' + tab ? '' : 'none'; });
 }
 
-// ── 토스증권 API 테스트: 종목 검색 → 섹터에 추가 ──
-async function searchTossStocks() {
-  var input = document.getElementById('toss-search-input');
-  var box = document.getElementById('toss-search-results');
+// ── 관심종목 (내가 추가한 종목만 시세 보기) ──
+var _iwSearchType = 'KR';
+
+function setIwSearchType(type) {
+  _iwSearchType = type;
+  document.querySelectorAll('.iw-type-btn').forEach(function(b) {
+    var active = b.dataset.type === type;
+    b.classList.toggle('active', active);
+    b.style.borderColor = active ? 'var(--accent)' : 'var(--border)';
+    b.style.background = active ? 'rgba(108,138,255,.15)' : 'transparent';
+    b.style.color = active ? 'var(--accent)' : 'var(--muted)';
+  });
+  document.getElementById('iw-search-results').innerHTML = '';
+}
+
+async function searchIwStocks() {
+  var input = document.getElementById('iw-search-input');
+  var box = document.getElementById('iw-search-results');
   var q = (input ? input.value : '').trim();
   if (!box) return;
   if (!q) { box.innerHTML = ''; return; }
   box.innerHTML = '<div style="color:var(--muted);font-size:.8rem;padding:.3rem 0">검색 중...</div>';
   try {
-    var res = await fetchWithTimeout('/api/toss?action=search&q=' + encodeURIComponent(q), 15000);
+    var res = await fetchWithTimeout('/api/stock-search?type=' + _iwSearchType + '&q=' + encodeURIComponent(q), 15000);
     var json = await res.json();
-    if (!res.ok) throw new Error((json && json.error) || ('HTTP ' + res.status));
-    var list = json.result || [];
-    if (!list.length) { box.innerHTML = '<div style="color:var(--muted);font-size:.8rem;padding:.3rem 0">검색 결과 없어요</div>'; return; }
-    box.innerHTML = list.map(function(s) {
-      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:.5rem .6rem;background:var(--surface2);border-radius:8px;gap:.5rem">' +
-        '<span style="font-size:.82rem;color:var(--text)">' + s.name + ' <span style="color:var(--muted);font-size:.72rem">(' + s.symbol + ' · ' + s.market + ')</span></span>' +
-        '<button onclick=\'promptAddToSector(' + JSON.stringify(s.symbol) + ',' + JSON.stringify(s.name) + ',' + JSON.stringify(s.market) + ')\' style="padding:.3rem .6rem;border-radius:6px;border:1px solid var(--border);background:var(--accent);color:#fff;font-size:.72rem;cursor:pointer;font-family:inherit;white-space:nowrap">+ 섹터에 추가</button>' +
+    var results = json.results || [];
+    if (!results.length) { box.innerHTML = '<div style="color:var(--muted);font-size:.8rem">검색 결과 없어요</div>'; return; }
+    box.innerHTML = results.map(function(r) {
+      var safeTicker = String(r.ticker).replace(/'/g, "\\'");
+      var safeName = String(r.name).replace(/'/g, "\\'");
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:.45rem .6rem;background:var(--surface2);border-radius:8px">' +
+        '<span style="font-size:.82rem;color:var(--text)">' + pEsc(r.name) + ' <span style="color:var(--muted);font-size:.7rem">' + pEsc(r.ticker) + (r.sub ? ' · ' + pEsc(r.sub) : '') + '</span></span>' +
+        '<button onclick="addWatchStock(\'' + safeTicker + '\',\'' + safeName + '\')" style="padding:.3rem .7rem;border-radius:7px;border:none;background:var(--accent);color:#fff;font-size:.74rem;cursor:pointer;font-family:inherit">+ 추가</button>' +
         '</div>';
     }).join('');
   } catch (e) {
-    box.innerHTML = '<div style="color:#f87171;font-size:.8rem;padding:.3rem 0">검색 실패: ' + e.message + '</div>';
+    box.innerHTML = '<div style="color:#f87171;font-size:.8rem">검색 실패: ' + e.message + '</div>';
   }
 }
 
-async function promptAddToSector(symbol, name, market) {
-  var theme = prompt(name + ' (' + symbol + ')를 어떤 테마에 추가할까요?\n예: 반도체, 2차전지, 바이오 ...');
-  if (!theme) return;
-  theme = theme.trim();
-  if (!theme) return;
-  if (!supa) { showToast('DB 연결이 안 되어 있어요', 'error'); return; }
-  var { error } = await supa.from('sector_map_stocks').insert({ symbol: symbol, name: name, market: market, theme: theme });
-  if (error) { showToast('추가 실패: ' + error.message, 'error'); return; }
-  showToast(name + ' → "' + theme + '" 테마에 추가했어요');
-  renderSectorMap();
+async function addWatchStock(ticker, name) {
+  var list = S.get('stocks') || [];
+  if (list.some(function(s) { return s.ticker === ticker && s.type === _iwSearchType; })) { showToast('이미 추가된 종목이에요', 'error'); return; }
+  var row = { id: Date.now(), type: _iwSearchType, ticker: ticker, name: name, note: '' };
+  var r = await supa.from('stocks').insert(row).select().single();
+  if (r.error) { showToast('추가 실패: ' + r.error.message, 'error'); return; }
+  list.push({ id: r.data.id, type: r.data.type, ticker: r.data.ticker, name: r.data.name, note: r.data.note || '' });
+  S.set('stocks', list);
+  document.getElementById('iw-search-results').innerHTML = '';
+  document.getElementById('iw-search-input').value = '';
+  showToast('추가했어요', 'success');
+  renderWatchStocks();
 }
 
-async function removeStockFromSector(id, theme) {
-  if (!supa) return;
-  var { error } = await supa.from('sector_map_stocks').delete().eq('id', id);
-  if (error) { showToast('삭제 실패: ' + error.message, 'error'); return; }
-  renderSectorMap();
-  var data = _sectorMapDemo ? sectorMapSampleData() : await fetchSectorMapData();
-  var match = (data || []).find(function(d) { return d.theme === theme; });
-  if (match) renderSectorMapDetail(match);
+async function removeWatchStock(id) {
+  if (!confirm('관심종목에서 지울까요?')) return;
+  var r = await supa.from('stocks').delete().eq('id', id);
+  if (r.error) { showToast('삭제 실패: ' + r.error.message, 'error'); return; }
+  S.set('stocks', (S.get('stocks') || []).filter(function(s) { return s.id !== id; }));
+  renderWatchStocks();
 }
 
-// ── 섹터맵 (실데이터: Supabase sector_map_stocks + Yahoo Finance 실시간 시세) ──
-// 토스 API는 계좌/검색 전용으로만 쓰고, 시세는 인증·IP 제한이 없는 기존 /api/stock-price(Yahoo Finance)를 재사용
-var _sectorMapDemo = false;
+async function renderWatchStocks() {
+  var box = document.getElementById('iw-watch-list');
+  if (!box) return;
+  var list = S.get('stocks') || [];
+  if (!list.length) { box.innerHTML = '<div style="text-align:center;color:var(--muted);padding:1.5rem 0;font-size:.85rem">위에서 종목을 검색해서 추가해보세요</div>'; return; }
+  var typeIcon = { KR: '🇰🇷', US: '🇺🇸', CRYPTO: '💰' };
+  box.innerHTML = list.map(function(s) {
+    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:.55rem .6rem;background:var(--surface2);border-radius:8px">' +
+      '<div><div style="font-size:.84rem;color:var(--text);font-weight:600">' + (typeIcon[s.type] || '') + ' ' + pEsc(s.name) + '</div><div style="font-size:.7rem;color:var(--muted)">' + pEsc(s.ticker) + '</div></div>' +
+      '<div style="display:flex;align-items:center;gap:.6rem"><div id="iw-price-' + s.id + '" style="text-align:right;font-size:.82rem;color:var(--muted)">불러오는 중...</div>' +
+      '<button onclick="removeWatchStock(' + s.id + ')" style="padding:.25rem .5rem;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:.72rem;cursor:pointer;font-family:inherit">✕</button></div>' +
+      '</div>';
+  }).join('');
 
-async function loadSectorMapRows() {
-  if (!supa) return null;
-  var r = await supa.from('sector_map_stocks').select('id,symbol,name,market,theme');
-  if (r.error || !r.data) return null;
-  return r.data;
-}
-
-async function fetchPricesForRows(rows) {
-  if (!rows || !rows.length) return {};
+  var param = list.map(function(s) { return s.ticker + ':' + s.type; }).join(',');
   try {
-    var param = rows.map(function(row) {
-      var t = row.market === 'KOSDAQ' ? 'KRQ' : 'KR';
-      return row.symbol + ':' + t;
-    }).join(',');
     var res = await fetchWithTimeout('/api/stock-price?tickers=' + encodeURIComponent(param), 15000);
     var json = await res.json();
-    return json.results || {};
-  } catch (e) { return {}; }
-}
-
-async function fetchSectorMapData() {
-  var rows = await loadSectorMapRows();
-  if (!rows || !rows.length) return null;
-  var priceMap = await fetchPricesForRows(rows);
-  var byTheme = {};
-  rows.forEach(function(row) {
-    if (!byTheme[row.theme]) byTheme[row.theme] = [];
-    var p = priceMap[row.symbol];
-    byTheme[row.theme].push(p ? p.changeP : null);
-  });
-  return Object.keys(byTheme).map(function(theme) {
-    var vals = byTheme[theme].filter(function(v) { return typeof v === 'number'; });
-    var avg = vals.length ? vals.reduce(function(a, b) { return a + b; }, 0) / vals.length : null;
-    return { theme: theme, weight: byTheme[theme].length, changePct: avg };
-  });
-}
-
-async function fetchSectorStocks(theme) {
-  var rows = await loadSectorMapRows();
-  if (!rows) return null;
-  var themeRows = rows.filter(function(r) { return r.theme === theme; });
-  if (!themeRows.length) return null;
-  var priceMap = await fetchPricesForRows(themeRows);
-  return themeRows.map(function(row) {
-    var p = priceMap[row.symbol];
-    return { id: row.id, symbol: row.symbol, name: row.name, theme: theme, lastPrice: p ? p.price : null, changePct: p ? p.changeP : null };
-  });
-}
-
-function sectorMapSampleData() {
-  return [
-    {theme:'반도체', changePct:2.31, weight:18},
-    {theme:'2차전지', changePct:-1.42, weight:14},
-    {theme:'바이오', changePct:0.85, weight:12},
-    {theme:'자동차', changePct:1.10, weight:11},
-    {theme:'인터넷_게임', changePct:-0.62, weight:9},
-    {theme:'금융', changePct:0.34, weight:9},
-    {theme:'조선_기계', changePct:3.05, weight:7},
-    {theme:'건설', changePct:-2.10, weight:6},
-    {theme:'화학', changePct:0.12, weight:6},
-    {theme:'통신', changePct:-0.28, weight:5},
-    {theme:'유통_소비재', changePct:0.55, weight:3}
-  ];
-}
-
-function sectorMapSampleStocks(theme) {
-  var pool = ['삼성전자','SK하이닉스','LG에너지솔루션','현대차','카카오','NAVER','셀트리온','포스코퓨처엠','한화오션','KB금융'];
-  return pool.slice(0, 6).map(function(n, i) {
-    return { name: n, changePct: Math.sin(i * 13 + theme.length) * 4 };
-  });
-}
-
-async function renderSectorMap() {
-  var grid = document.getElementById('sectormap-grid');
-  if (!grid) return;
-  document.getElementById('sectormap-detail').innerHTML =
-    '<div style="display:flex;height:100%;min-height:380px;align-items:center;justify-content:center;color:var(--muted);text-align:center;font-size:.85rem;padding:1rem">섹터 박스를 클릭하면<br>종목 리스트가 여기 표시돼요</div>';
-
-  var data = _sectorMapDemo ? sectorMapSampleData() : await fetchSectorMapData();
-
-  if (!data || !data.length) {
-    grid.innerHTML =
-      '<div style="display:flex;height:100%;min-height:380px;align-items:center;justify-content:center;flex-direction:column;gap:.6rem;color:var(--muted);text-align:center;padding:1rem">' +
-      '<div style="font-size:2rem">🔌</div>' +
-      '<div style="font-weight:700;color:var(--text)">아직 데이터 연동 전이에요</div>' +
-      '<div style="font-size:.8rem;line-height:1.5">토스증권 API 연동 후 이 자리에<br>실시간 섹터별 등락률이 표시돼요</div>' +
-      '</div>';
-    return;
+    var results = json.results || {};
+    list.forEach(function(s) {
+      var el = document.getElementById('iw-price-' + s.id);
+      if (!el) return;
+      var q = results[s.ticker];
+      if (!q) { el.textContent = '조회 실패'; return; }
+      var color = q.changeP >= 0 ? 'var(--success)' : 'var(--danger)';
+      var priceStr = (q.currency === 'USD' ? '$' : '₩') + Number(q.price).toLocaleString(undefined, { maximumFractionDigits: q.currency === 'USD' ? 2 : 0 });
+      el.innerHTML = '<div style="color:var(--text)">' + priceStr + '</div><div style="font-weight:700;color:' + color + '">' + (q.changeP >= 0 ? '+' : '') + q.changeP.toFixed(2) + '%</div>';
+    });
+  } catch (e) {
+    list.forEach(function(s) { var el = document.getElementById('iw-price-' + s.id); if (el) el.textContent = '조회 실패'; });
   }
-  renderSectorMapBoxes(grid, data);
 }
 
-function renderSectorMapBoxes(grid, data) {
-  var sorted = data.slice().sort(function(a, b) { return b.weight - a.weight; });
-  var totalWeight = sorted.reduce(function(s, d) { return s + d.weight; }, 0) || 1;
-  grid.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:4px;min-height:380px;align-content:flex-start"></div>';
-  var wrap = grid.firstChild;
-  sorted.forEach(function(d) {
-    var pct = d.changePct;
-    var hasPct = typeof pct === 'number';
-    var bg;
-    if (hasPct) {
-      var intensity = Math.min(Math.abs(pct) / 5, 1);
-      bg = pct >= 0
-        ? 'rgba(82,217,163,' + (0.15 + intensity * 0.55) + ')'
-        : 'rgba(248,113,113,' + (0.15 + intensity * 0.55) + ')';
-    } else {
-      bg = 'var(--surface2)';
+// ── 투자 현황 (한국투자증권 Open API 실전투자 계좌 보유종목) ──
+async function renderInvStatus() {
+  var body = document.getElementById('inv-status-body');
+  var summaryEl = document.getElementById('inv-status-summary');
+  if (!body) return;
+  body.innerHTML = '<div style="text-align:center;color:var(--muted);padding:2rem 0;font-size:.85rem">불러오는 중...</div>';
+  try {
+    var res = await fetchWithTimeout('/api/toss?action=kis-holdings', 15000);
+    var json = await res.json();
+    if (!res.ok) throw new Error((json && json.error) || ('HTTP ' + res.status));
+    var r = json.result || {};
+    var items = r.items || [];
+
+    if (summaryEl) {
+      var plColor = r.totalPlAmt >= 0 ? 'green' : 'pink';
+      summaryEl.innerHTML =
+        '<div class="stat-card blue"><div class="stat-label">총 평가금액</div><div class="stat-value blue">₩' + Math.round(r.totalEvalAmt).toLocaleString() + '</div></div>' +
+        '<div class="stat-card ' + plColor + '"><div class="stat-label">평가손익</div><div class="stat-value" style="color:' + (r.totalPlAmt >= 0 ? 'var(--success)' : 'var(--danger)') + '">' + (r.totalPlAmt >= 0 ? '+' : '') + Math.round(r.totalPlAmt).toLocaleString() + '</div></div>' +
+        '<div class="stat-card yellow"><div class="stat-label">예수금</div><div class="stat-value yellow">₩' + Math.round(r.cashAmt).toLocaleString() + '</div></div>';
     }
-    var basisPct = Math.max((d.weight / totalWeight) * 100, 8);
-    var box = document.createElement('div');
-    box.setAttribute('data-theme', d.theme);
-    box.className = 'sectormap-box';
-    box.style.cssText = 'flex:1 1 ' + basisPct + '%;min-width:90px;min-height:64px;border-radius:8px;background:' + bg + ';border:1px solid var(--border);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.15rem;cursor:pointer;padding:.4rem;text-align:center';
-    box.innerHTML =
-      '<div style="font-size:.78rem;font-weight:700;color:var(--text)">' + d.theme + '</div>' +
-      '<div style="font-size:.8rem;font-weight:700;color:' + (hasPct ? (pct >= 0 ? '#52d9a3' : '#f87171') : 'var(--muted)') + '">' +
-      (hasPct ? (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%' : d.weight + '개 종목') + '</div>';
-    box.onclick = function() { selectSectorMapTheme(d); };
-    wrap.appendChild(box);
-  });
-}
 
-function selectSectorMapTheme(sectorData) {
-  document.querySelectorAll('.sectormap-box').forEach(function(b) { b.style.outline = ''; });
-  var el = document.querySelector('.sectormap-box[data-theme="' + sectorData.theme + '"]');
-  if (el) el.style.outline = '2px solid var(--accent)';
-  renderSectorMapDetail(sectorData);
-}
-
-async function renderSectorMapDetail(sectorData) {
-  var detail = document.getElementById('sectormap-detail');
-  if (!detail) return;
-  detail.innerHTML = '<div style="text-align:center;color:var(--muted);padding:2rem 0">불러오는 중...</div>';
-
-  var stocks = _sectorMapDemo ? sectorMapSampleStocks(sectorData.theme) : await fetchSectorStocks(sectorData.theme);
-
-  if (!stocks || !stocks.length) {
-    detail.innerHTML = '<div style="text-align:center;color:var(--muted);padding:2rem 1rem;font-size:.8rem">' + sectorData.theme + ' 종목 데이터가 아직 없어요</div>';
-    return;
-  }
-
-  detail.innerHTML =
-    '<div style="font-weight:700;margin-bottom:.6rem">' + sectorData.theme + ' 종목 (' + stocks.length + ')</div>' +
-    '<div style="display:flex;flex-direction:column;gap:.35rem;max-height:420px;overflow-y:auto">' +
-    stocks.map(function(s) {
-      var hasPct = typeof s.changePct === 'number';
-      var c = hasPct ? (s.changePct >= 0 ? '#52d9a3' : '#f87171') : 'var(--text)';
-      var right = hasPct
-        ? (s.changePct >= 0 ? '+' : '') + s.changePct.toFixed(2) + '%'
-        : (s.lastPrice ? '₩' + Number(s.lastPrice).toLocaleString() : '-');
-      var delBtn = s.id
-        ? '<button onclick="removeStockFromSector(' + JSON.stringify(s.id) + ',' + JSON.stringify(s.theme || sectorData.theme) + ')" style="border:none;background:none;color:var(--muted);cursor:pointer;font-size:.85rem;padding:0 .2rem" title="테마에서 제거">✕</button>'
-        : '';
-      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:.5rem .6rem;background:var(--surface2);border-radius:8px;gap:.4rem">' +
-        '<span style="font-size:.82rem;color:var(--text)">' + s.name + '</span>' +
-        '<span style="display:flex;align-items:center;gap:.4rem">' +
-        '<span style="font-size:.82rem;font-weight:700;color:' + c + '">' + right + '</span>' +
-        delBtn +
-        '</span>' +
+    if (!items.length) {
+      body.innerHTML = '<div style="text-align:center;color:var(--muted);padding:2rem 1rem;font-size:.85rem">보유 종목이 없어요</div>';
+      return;
+    }
+    var rows = items.slice().sort(function(a,b){ return b.evalAmt - a.evalAmt; }).map(function(it) {
+      var color = it.plRate >= 0 ? 'var(--success)' : 'var(--danger)';
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:.5rem .6rem;background:var(--surface2);border-radius:8px;margin-bottom:.35rem">' +
+        '<div><div style="font-size:.84rem;color:var(--text);font-weight:600">' + it.name + '</div><div style="font-size:.7rem;color:var(--muted)">' + it.code + ' · ' + it.qty.toLocaleString() + '주</div></div>' +
+        '<div style="text-align:right"><div style="font-size:.84rem;color:var(--text)">₩' + Math.round(it.evalAmt).toLocaleString() + '</div><div style="font-size:.76rem;font-weight:700;color:' + color + '">' + (it.plRate >= 0 ? '+' : '') + (it.plRate*100).toFixed(2) + '%</div></div>' +
         '</div>';
-    }).join('') +
-    '</div>';
-}
-
-function toggleSectorMapDemo() {
-  _sectorMapDemo = !_sectorMapDemo;
-  var btn = document.getElementById('sectormap-demo-btn');
-  if (btn) btn.textContent = _sectorMapDemo ? '샘플 끄기' : '샘플로 미리보기';
-  renderSectorMap();
+    }).join('');
+    body.innerHTML = rows;
+  } catch (e) {
+    body.innerHTML = '<div style="text-align:center;color:#f87171;padding:2rem 1rem;font-size:.85rem">불러오기 실패: ' + e.message + '</div>';
+  }
 }
 
 // ── 봇 설정 (텔레그램 알림) ──
