@@ -82,7 +82,19 @@ async function handleKisIndex(req, res) {
   // CDN 캐시: 1분은 신선, 그 뒤 하루 동안은 저장된 응답을 즉시 주고 뒤에서 새로 받아옴 (기다림 없음)
   // 실패가 섞인 응답은 캐시하지 않음
   var hasErr = items.some(function(x) { return x.error; });
-  res.setHeader('Cache-Control', hasErr ? 'no-store' : 's-maxage=60, stale-while-revalidate=86400');
+  if (hasErr) {
+    // KIS 장애·점검: 실패한 항목은 마지막으로 성공한 값으로 채움
+    var snap = (await kis.snapGet('kis_snap_index')) || {};
+    items = items.map(function(x) { return x.error && snap[x.id] ? Object.assign({}, snap[x.id], { stale: true }) : x; });
+  }
+  var fresh = items.filter(function(x) { return !x.error && !x.stale; });
+  if (fresh.length) {
+    var next = {};
+    items.forEach(function(x) { if (!x.error) { var c = Object.assign({}, x); delete c.stale; next[x.id] = c; } });
+    await kis.snapSet('kis_snap_index', next);
+  }
+  var stillErr = items.some(function(x) { return x.error; }), anyStale = items.some(function(x) { return x.stale; });
+  res.setHeader('Cache-Control', stillErr ? 'no-store' : anyStale ? 's-maxage=20, stale-while-revalidate=600' : 's-maxage=60, stale-while-revalidate=86400');
   res.json({ source: 'KIS', at: new Date().toISOString(), items: items });
 }
 
@@ -97,15 +109,26 @@ async function handleKisChart(req, res) {
   if (!it) return res.status(400).json({ error: '알 수 없는 지수 id' });
   var now = Date.now(), wins = [];
   for (var k = 0; k < cfg.pages; k++) wins.push(new Date(now - k * cfg.win * 86400000));
-  var parts = await Promise.all(wins.map(function(end) {
-    return it.div === 'U' ? kis.domesticIndex(it.code, cfg.win - 1, period, end) : kis.overseasIndex(it.div, it.code, cfg.win - 1, period, end);
-  }));
-  var q = parts[0], all = {};
-  parts.forEach(function(r) { r.hist.forEach(function(h) { all[h.d] = h; }); });
-  q.hist = Object.keys(all).sort().map(function(k) { return all[k]; });
-  // 5분 신선, 그 뒤 일주일 동안은 저장된 응답을 즉시 주고 뒤에서 갱신
-  res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=604800');
-  res.json({ id: it.id, name: it.name, rate: !!it.rate, period: period, price: q.price, change: q.change, changeP: q.changeP, hist: q.hist });
+  var snapKey = 'kis_snap_chart_' + it.id + '_' + period, out;
+  try {
+    var parts = await Promise.all(wins.map(function(end) {
+      return it.div === 'U' ? kis.domesticIndex(it.code, cfg.win - 1, period, end) : kis.overseasIndex(it.div, it.code, cfg.win - 1, period, end);
+    }));
+    var q = parts[0], all = {};
+    parts.forEach(function(r) { r.hist.forEach(function(h) { all[h.d] = h; }); });
+    q.hist = Object.keys(all).sort().map(function(k) { return all[k]; });
+    out = { id: it.id, name: it.name, rate: !!it.rate, period: period, price: q.price, change: q.change, changeP: q.changeP, hist: q.hist };
+    await kis.snapSet(snapKey, out);
+    // 5분 신선, 그 뒤 일주일 동안은 저장된 응답을 즉시 주고 뒤에서 갱신
+    res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=604800');
+  } catch (e) {
+    // KIS 장애·점검: 마지막으로 성공한 차트로 대신 (없으면 에러)
+    out = await kis.snapGet(snapKey);
+    if (!out) throw e;
+    out.stale = true;
+    res.setHeader('Cache-Control', 's-maxage=20, stale-while-revalidate=600');
+  }
+  res.json(out);
 }
 
 module.exports = async function(req, res) {

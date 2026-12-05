@@ -5649,7 +5649,8 @@ async function loadKisIndex(force) {
     if (anyErr && !window._kidxRetried) { window._kidxRetried = true; setTimeout(function() { loadKisIndex(true); }, 4000); }
     if (!anyErr) window._kidxRetried = false;
     var t = new Date(data.at || Date.now());
-    if (upd) upd.textContent = '한국투자증권 · ' + t.getHours() + ':' + String(t.getMinutes()).padStart(2, '0') + ' 기준';
+    var anyStale = (data.items || []).some(function(x) { return x.stale; });
+    if (upd) upd.textContent = '한국투자증권 · ' + t.getHours() + ':' + String(t.getMinutes()).padStart(2, '0') + ' 기준' + (anyStale ? ' · 일부는 KIS 점검 중이라 마지막 값' : '');
     // 큰 그래프가 아직 없으면 헤더라도 먼저 채움
     if (!_kchData && _kidxItems[_kchId] && !_kidxItems[_kchId].error) { var c = _kidxItems[_kchId]; kchHeader({ name: c.name, rate: c.rate, price: c.price, change: c.change, changeP: c.changeP }); }
   } catch (e) {
