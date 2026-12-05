@@ -32,6 +32,19 @@ module.exports = async function(req, res) {
   var action = (req.query && req.query.action) || '';
   try {
     if (action === 'kis-holdings') return await handleKisHoldings(req, res);
+    if (action === 'kis-probe') {
+      // 임시: 해외 지수/국채 코드 확인용 (div=N|X|I, codes=A,B,C)
+      var out = {};
+      var codes = String(req.query.codes || '').split(',').filter(Boolean).slice(0, 12);
+      for (var i = 0; i < codes.length; i++) {
+        try {
+          var q = req.query.div === 'U' ? await kis.domesticIndex(codes[i], 10) : await kis.overseasIndex(req.query.div || 'N', codes[i], 10);
+          out[codes[i]] = { price: q.price, change: q.change, changeP: q.changeP, name: q.name, n: q.hist.length, last: q.hist.slice(-2) };
+        } catch (e) { out[codes[i]] = { error: e.message }; }
+        await new Promise(function(r) { setTimeout(r, 120); });
+      }
+      return res.json(out);
+    }
     res.status(400).json({ error: 'action 파라미터 필요 (kis-holdings)' });
   } catch (e) {
     res.status(e.status || 500).json({ error: e.message });
