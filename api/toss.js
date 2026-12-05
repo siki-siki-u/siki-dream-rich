@@ -71,15 +71,27 @@ async function handleKisIndex(req, res) {
   res.json({ source: 'KIS', at: new Date().toISOString(), items: items });
 }
 
-// 지수 1개 기간별 차트 (range: 1m 일봉, 3m 일봉, 1y 주봉, 5y 월봉 — KIS는 1회 최대 100개)
-var KIS_RANGE = { '1m': { days: 32, p: 'D' }, '3m': { days: 95, p: 'D' }, '1y': { days: 370, p: 'W' }, '5y': { days: 1830, p: 'M' } };
+// 지수 1개 캔들 차트 (period: D 일봉, W 주봉, M 월봉, Y 년봉)
+// KIS는 1회 최대 100개라 날짜를 거슬러 올라가며 여러 번 받아 이어붙임 (이동평균 120 계산용)
+var KIS_PERIOD = { D: { win: 150, pages: 3 }, W: { win: 720, pages: 3 }, M: { win: 3100, pages: 2 }, Y: { win: 9000, pages: 1 } };
 async function handleKisChart(req, res) {
   var it = KIS_INDEX.find(function(x) { return x.id === req.query.id; });
-  var rg = KIS_RANGE[req.query.range] || KIS_RANGE['3m'];
+  var period = KIS_PERIOD[req.query.period] ? req.query.period : 'D';
+  var cfg = KIS_PERIOD[period];
   if (!it) return res.status(400).json({ error: '알 수 없는 지수 id' });
-  var q = it.div === 'U' ? await kis.domesticIndex(it.code, rg.days, rg.p) : await kis.overseasIndex(it.div, it.code, rg.days, rg.p);
+  var q = null, all = {}, end = new Date();
+  for (var pg = 0; pg < cfg.pages; pg++) {
+    var r = it.div === 'U' ? await kis.domesticIndex(it.code, cfg.win, period, end) : await kis.overseasIndex(it.div, it.code, cfg.win, period, end);
+    if (!q) q = r;
+    if (!r.hist.length) break;
+    r.hist.forEach(function(h) { all[h.d] = h; });
+    var oldest = r.hist[0].d;
+    end = new Date(Date.UTC(+oldest.slice(0, 4), +oldest.slice(4, 6) - 1, +oldest.slice(6, 8)) - 86400000 - 9 * 3600000);
+    if (r.hist.length < 90) break; // 더 과거 데이터 없음
+  }
+  q.hist = Object.keys(all).sort().map(function(k) { return all[k]; });
   res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=900');
-  res.json({ id: it.id, name: it.name, rate: !!it.rate, period: rg.p, price: q.price, change: q.change, changeP: q.changeP, hist: q.hist });
+  res.json({ id: it.id, name: it.name, rate: !!it.rate, period: period, price: q.price, change: q.change, changeP: q.changeP, hist: q.hist });
 }
 
 module.exports = async function(req, res) {
