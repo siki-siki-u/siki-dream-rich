@@ -1749,49 +1749,13 @@ body.guest-mode #mock-list{filter:blur(7px);user-select:none;pointer-events:none
       </div>
     </div>
 
-    <!-- 지수 탭: 코스피/코스닥/나스닥/S&P 카드 그리드 (좁고 길게) -->
+    <!-- 지수 탭: 한국투자증권(KIS) API 실제 지수·금리·환율 카드 (api/toss.js?action=kis-index) -->
     <div id="inv-study-panel-index" class="inv-study-panel" style="display:none">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem">
-        <div class="card" style="padding:0;overflow:hidden">
-          <div style="padding:.6rem .8rem .3rem;font-weight:700;font-size:.82rem">🇰🇷 코스피</div>
-          <div class="tradingview-widget-container" style="height:620px">
-            <div class="tradingview-widget-container__widget" style="height:100%"></div>
-            <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
-            { "autosize": true, "symbol": "KRX:KOSPI", "interval": "D", "timezone": "Asia/Seoul", "theme": "dark", "style": "1", "locale": "kr", "isTransparent": true, "backgroundColor": "rgba(0, 0, 0, 0)" }
-            </script>
-          </div>
-        </div>
-
-        <div class="card" style="padding:0;overflow:hidden">
-          <div style="padding:.6rem .8rem .3rem;font-weight:700;font-size:.82rem">📊 코스닥</div>
-          <div class="tradingview-widget-container" style="height:620px">
-            <div class="tradingview-widget-container__widget" style="height:100%"></div>
-            <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
-            { "autosize": true, "symbol": "KRX:KOSDAQ", "interval": "D", "timezone": "Asia/Seoul", "theme": "dark", "style": "1", "locale": "kr", "isTransparent": true, "backgroundColor": "rgba(0, 0, 0, 0)" }
-            </script>
-          </div>
-        </div>
-
-        <div class="card" style="padding:0;overflow:hidden">
-          <div style="padding:.6rem .8rem .3rem;font-weight:700;font-size:.82rem">🇺🇸 나스닥</div>
-          <div class="tradingview-widget-container" style="height:620px">
-            <div class="tradingview-widget-container__widget" style="height:100%"></div>
-            <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
-            { "autosize": true, "symbol": "FOREXCOM:NSXUSD", "interval": "D", "timezone": "Asia/Seoul", "theme": "dark", "style": "1", "locale": "kr", "isTransparent": true, "backgroundColor": "rgba(0, 0, 0, 0)" }
-            </script>
-          </div>
-        </div>
-
-        <div class="card" style="padding:0;overflow:hidden">
-          <div style="padding:.6rem .8rem .3rem;font-weight:700;font-size:.82rem">💹 S&P</div>
-          <div class="tradingview-widget-container" style="height:620px">
-            <div class="tradingview-widget-container__widget" style="height:100%"></div>
-            <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
-            { "autosize": true, "symbol": "FOREXCOM:SPXUSD", "interval": "D", "timezone": "Asia/Seoul", "theme": "dark", "style": "1", "locale": "kr", "isTransparent": true, "backgroundColor": "rgba(0, 0, 0, 0)" }
-            </script>
-          </div>
-        </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.8rem">
+        <div id="kidx-updated" style="font-size:.72rem;color:var(--muted)">탭을 열면 불러와요</div>
+        <button onclick="loadKisIndex(true)" style="flex-shrink:0;padding:.3rem .6rem;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-size:.72rem;cursor:pointer;font-family:inherit">↻ 새로고침</button>
       </div>
+      <div id="kidx-body"></div>
     </div>
   </div>
 
@@ -5763,6 +5727,62 @@ function setInvStudyTab(tab) {
     b.style.color = active ? '#fff' : 'var(--muted)';
   });
   document.querySelectorAll('.inv-study-panel').forEach(function(p) { p.style.display = p.id === 'inv-study-panel-' + tab ? '' : 'none'; });
+  if (tab === 'index') loadKisIndex(false);
+}
+
+// ── 투자공부 > 지수: 한국투자증권 API 실제 값 ──
+var _kidxLoadedAt = 0;
+function kidxSpark(vals, color) {
+  if (!vals || vals.length < 2) return '';
+  var w = 120, h = 30, min = Math.min.apply(null, vals), max = Math.max.apply(null, vals), rg = (max - min) || 1;
+  var pts = vals.map(function(v, i) { return (i / (vals.length - 1) * w).toFixed(1) + ',' + (h - 2 - (v - min) / rg * (h - 4)).toFixed(1); }).join(' ');
+  return '<svg viewBox=\"0 0 ' + w + ' ' + h + '\" preserveAspectRatio=\"none\" style=\"width:100%;height:30px;display:block;margin-top:.45rem\">' +
+    '<polyline points=\"' + pts + '\" fill=\"none\" stroke=\"' + color + '\" stroke-width=\"1.5\" vector-effect=\"non-scaling-stroke\" stroke-linejoin=\"round\"/></svg>';
+}
+function kidxFmt(n, dec) { return Number(n).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+async function loadKisIndex(force) {
+  var body = document.getElementById('kidx-body'), upd = document.getElementById('kidx-updated');
+  if (!body) return;
+  if (!force && _kidxLoadedAt && Date.now() - _kidxLoadedAt < 60000) return;
+  if (!body.innerHTML) body.innerHTML = '<div style=\"text-align:center;color:var(--muted);padding:2rem 0;font-size:.85rem\">한국투자증권에서 불러오는 중...</div>';
+  try {
+    var res = await fetchWithTimeout('/api/toss?action=kis-index', 25000);
+    var data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error || ('HTTP ' + res.status));
+    var groups = {}, order = [];
+    (data.items || []).forEach(function(it) { if (!groups[it.group]) { groups[it.group] = []; order.push(it.group); } groups[it.group].push(it); });
+    var icon = { '국내': '🇰🇷', '미국': '🇺🇸', '금리': '🏦', '환율': '💱', '아시아': '🌏' };
+    body.innerHTML = order.map(function(g) {
+      return '<div style=\"font-size:.8rem;font-weight:700;color:var(--muted);margin:.4rem 0 .5rem\">' + (icon[g] || '') + ' ' + g + '</div>' +
+        '<div style=\"display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.6rem;margin-bottom:1rem\">' +
+        groups[g].map(function(it) {
+          if (it.error) {
+            return '<div class=\"card\" style=\"padding:.75rem .85rem;margin:0\"><div style=\"font-size:.78rem;color:var(--muted)\">' + pEsc(it.name) + '</div>' +
+              '<div style=\"font-size:.75rem;color:var(--muted);margin-top:.4rem\">조회 실패</div></div>';
+          }
+          var ch = it.change || 0, up = ch > 0, flat = ch === 0;
+          var col = flat ? 'var(--muted)' : up ? '#ff5c7a' : '#4c8dff'; // 국내 관례: 상승 빨강, 하락 파랑
+          var arrow = flat ? '' : up ? '▲ ' : '▼ ';
+          var dec = it.rate ? 3 : (it.price >= 1000 ? 2 : (it.price < 10 ? 4 : 2));
+          var priceStr = it.rate ? it.price.toFixed(3) + '%' : kidxFmt(it.price, dec);
+          // 금리는 등락률(%) 대신 bp(0.01%p) 변화로 표시
+          var chStr = it.rate ? arrow + Math.abs(Math.round(ch * 100)) + 'bp'
+                              : arrow + kidxFmt(Math.abs(ch), dec) + ' (' + (it.changeP > 0 ? '+' : '') + Number(it.changeP || 0).toFixed(2) + '%)';
+          var dt = it.date ? it.date.slice(4, 6) + '/' + it.date.slice(6, 8) : '';
+          return '<div class=\"card\" style=\"padding:.75rem .85rem;margin:0;min-width:0\">' +
+            '<div style=\"display:flex;justify-content:space-between;gap:.3rem;font-size:.78rem;color:var(--muted)\"><span style=\"white-space:nowrap;overflow:hidden;text-overflow:ellipsis\">' + pEsc(it.name) + '</span><span style=\"flex-shrink:0;font-size:.68rem\">' + dt + '</span></div>' +
+            '<div style=\"font-size:1.15rem;font-weight:700;font-family:JetBrains Mono,monospace;color:var(--text);margin-top:.25rem\">' + priceStr + '</div>' +
+            '<div style=\"font-size:.74rem;font-family:JetBrains Mono,monospace;color:' + col + ';margin-top:.1rem\">' + chStr + '</div>' +
+            kidxSpark(it.hist, col) + '</div>';
+        }).join('') + '</div>';
+    }).join('');
+    _kidxLoadedAt = Date.now();
+    var t = new Date(data.at || Date.now());
+    if (upd) upd.textContent = '한국투자증권 API · 전일 대비 · 차트는 최근 약 30거래일 · ' + t.getHours() + ':' + String(t.getMinutes()).padStart(2, '0') + ' 조회';
+  } catch (e) {
+    if (upd) upd.textContent = '지수를 불러오지 못했어요: ' + e.message;
+    if (!_kidxLoadedAt) body.innerHTML = '';
+  }
 }
 
 // ── 관심종목 (내가 추가한 종목만 시세 보기) ──

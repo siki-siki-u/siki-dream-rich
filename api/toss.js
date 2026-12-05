@@ -24,6 +24,51 @@ async function handleKisHoldings(req, res) {
   });
 }
 
+// ── 한국투자증권(KIS) 주요 지수·금리·환율 (코드는 2026-12 실제 응답으로 확인) ──
+var KIS_INDEX = [
+  { group: '국내',   id: 'kospi',   name: '코스피',              div: 'U', code: '0001' },
+  { group: '국내',   id: 'kosdaq',  name: '코스닥',              div: 'U', code: '1001' },
+  { group: '국내',   id: 'kospi200',name: '코스피 200',          div: 'U', code: '2001' },
+  { group: '미국',   id: 'spx',     name: 'S&P 500',            div: 'N', code: 'SPX' },
+  { group: '미국',   id: 'comp',    name: '나스닥 종합',          div: 'N', code: 'COMP' },
+  { group: '미국',   id: 'ndx',     name: '나스닥 100',          div: 'N', code: 'NDX' },
+  { group: '미국',   id: 'dji',     name: '다우존스',             div: 'N', code: '.DJI' },
+  { group: '미국',   id: 'sox',     name: '필라델피아 반도체',     div: 'N', code: 'SOX' },
+  { group: '미국',   id: 'vix',     name: 'VIX 공포지수',         div: 'N', code: 'VIX' },
+  { group: '금리',   id: 'us10y',   name: '미국 10년물',          div: 'I', code: 'Y0202', rate: true },
+  { group: '금리',   id: 'us30y',   name: '미국 30년물',          div: 'I', code: 'Y0201', rate: true },
+  { group: '금리',   id: 'us1y',    name: '미국 1년물',           div: 'I', code: 'Y0203', rate: true },
+  { group: '금리',   id: 'kr3y',    name: '국고채 3년',           div: 'I', code: 'Y0101', rate: true },
+  { group: '금리',   id: 'jp10y',   name: '일본 10년물',          div: 'I', code: 'Y0207', rate: true },
+  { group: '환율',   id: 'usdkrw',  name: '원/달러',              div: 'X', code: 'FX@KRW' },
+  { group: '환율',   id: 'usdjpy',  name: '엔/달러',              div: 'X', code: 'FX@JPY' },
+  { group: '아시아', id: 'nikkei',  name: '닛케이 225',           div: 'N', code: 'JP#NI225' },
+  { group: '아시아', id: 'shanghai',name: '상해종합',             div: 'N', code: 'SHANG' },
+  { group: '아시아', id: 'hscei',   name: '홍콩 H지수',           div: 'N', code: 'HSCE' },
+];
+
+async function handleKisIndex(req, res) {
+  var items = [];
+  // KIS 초당 호출 제한 때문에 3개씩 나눠서 조회
+  for (var i = 0; i < KIS_INDEX.length; i += 3) {
+    var chunk = KIS_INDEX.slice(i, i + 3);
+    var got = await Promise.all(chunk.map(async function(it) {
+      try {
+        var q = it.div === 'U' ? await kis.domesticIndex(it.code, 45) : await kis.overseasIndex(it.div, it.code, 45);
+        if (!q.price) throw new Error('값 없음');
+        return { id: it.id, group: it.group, name: it.name, rate: !!it.rate, price: q.price, change: q.change, changeP: q.changeP,
+          date: q.hist.length ? q.hist[q.hist.length - 1].d : null, hist: q.hist.map(function(h) { return h.v; }) };
+      } catch (e) {
+        return { id: it.id, group: it.group, name: it.name, rate: !!it.rate, error: e.message };
+      }
+    }));
+    items = items.concat(got);
+  }
+  // 1분간 CDN 캐시 — 여러 기기/새로고침이 KIS를 매번 때리지 않도록
+  res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
+  res.json({ source: 'KIS', at: new Date().toISOString(), items: items });
+}
+
 module.exports = async function(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -32,19 +77,7 @@ module.exports = async function(req, res) {
   var action = (req.query && req.query.action) || '';
   try {
     if (action === 'kis-holdings') return await handleKisHoldings(req, res);
-    if (action === 'kis-probe') {
-      // 임시: 해외 지수/국채 코드 확인용 (div=N|X|I, codes=A,B,C)
-      var out = {};
-      var codes = String(req.query.codes || '').split(',').filter(Boolean).slice(0, 12);
-      for (var i = 0; i < codes.length; i++) {
-        try {
-          var q = req.query.div === 'U' ? await kis.domesticIndex(codes[i], 10) : await kis.overseasIndex(req.query.div || 'N', codes[i], 10);
-          out[codes[i]] = { price: q.price, change: q.change, changeP: q.changeP, name: q.name, n: q.hist.length, last: q.hist.slice(-2) };
-        } catch (e) { out[codes[i]] = { error: e.message }; }
-        await new Promise(function(r) { setTimeout(r, 120); });
-      }
-      return res.json(out);
-    }
+    if (action === 'kis-index') return await handleKisIndex(req, res);
     res.status(400).json({ error: 'action 파라미터 필요 (kis-holdings)' });
   } catch (e) {
     res.status(e.status || 500).json({ error: e.message });
