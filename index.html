@@ -1371,7 +1371,19 @@ body.guest-mode #mock-list{filter:blur(7px);user-select:none;pointer-events:none
       <button id="econ-notify-btn" onclick="toggleEconNotify()" style="display:none;flex-shrink:0;padding:.4rem .75rem;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-size:.78rem;cursor:pointer;white-space:nowrap;font-family:inherit;transition:all .2s">🔔 알림 켜기</button>
     </div>
 
-    <!-- 지수/환율/크립토 오버뷰 -->
+    <!-- 주요 지수 (Yahoo 실제 지수값, /api/stock-price 배치) -->
+    <div class="card" style="margin-bottom:1.5rem">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.9rem;gap:.6rem">
+        <div>
+          <div style="font-size:1rem;font-weight:700;color:var(--text)">📈 주요 지수</div>
+          <div id="idx-updated" style="font-size:.72rem;color:var(--muted);margin-top:.2rem">불러오는 중...</div>
+        </div>
+        <button onclick="loadIndices()" class="btn btn-ghost" style="font-size:.72rem;padding:.25rem .6rem;flex-shrink:0">↻ 새로고침</button>
+      </div>
+      <div id="idx-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.6rem"></div>
+    </div>
+
+    <!-- 환율/원자재/크립토 오버뷰 -->
     <div class="card" style="padding:0;overflow:hidden;margin-bottom:1.5rem">
       <div class="tradingview-widget-container" style="height:500px">
         <div class="tradingview-widget-container__widget" style="height:100%"></div>
@@ -1387,20 +1399,6 @@ body.guest-mode #mock-list{filter:blur(7px);user-select:none;pointer-events:none
           "width": "100%",
           "height": "500",
           "tabs": [
-            {
-              "title": "📈 지수",
-              "symbols": [
-                {"s":"FOREXCOM:SPXUSD","d":"S&P 500"},
-                {"s":"FOREXCOM:NSXUSD","d":"나스닥 100"},
-                {"s":"FOREXCOM:DJI","d":"다우존스"},
-                {"s":"KRX:KOSPI","d":"코스피"},
-                {"s":"KRX:KOSDAQ","d":"코스닥"},
-                {"s":"INDEX:NKY","d":"닛케이 225"},
-                {"s":"INDEX:HSI","d":"항셍"},
-                {"s":"INDEX:SHC","d":"상해종합"}
-              ],
-              "originalTitle":"Indices"
-            },
             {
               "title": "💱 환율/원자재",
               "symbols": [
@@ -2689,7 +2687,7 @@ function showPage(id, el) {
   if(id==='bot-settings') { renderBotSettings(); }
   if(id==='gifts')       { renderGiftList(); }
   if(id==='condolences') { renderCondolenceList(); }
-  if(id==='market')  { loadVix('1mo'); loadYen('3mo'); loadEconCalendar(); loadEarningsCalendar(); }
+  if(id==='market')  { loadIndices(); loadVix('1mo'); loadYen('3mo'); loadEconCalendar(); loadEarningsCalendar(); }
   if(id==='sectormap') { renderSectorMap(); }
   if(id==='mock-invest') { syncAndRenderMockInvest(); }
   if(id==='invest-terms') { renderInvestTerms(); }
@@ -4524,6 +4522,55 @@ async function fetchPeRatio() {
     loading.style.display = 'none';
     errEl.textContent = '⚠ 조회 실패: ' + e.message;
     errEl.style.display = 'block';
+  }
+}
+
+// ── 주요 지수 (실제 지수값) ──
+var INDEX_LIST = [
+  { sym: '^KS11',     name: '코스피',     flag: '🇰🇷' },
+  { sym: '^KQ11',     name: '코스닥',     flag: '🇰🇷' },
+  { sym: '^GSPC',     name: 'S&P 500',   flag: '🇺🇸' },
+  { sym: '^IXIC',     name: '나스닥',     flag: '🇺🇸' },
+  { sym: '^DJI',      name: '다우존스',   flag: '🇺🇸' },
+  { sym: '^N225',     name: '닛케이 225', flag: '🇯🇵' },
+  { sym: '^HSI',      name: '항셍',       flag: '🇭🇰' },
+  { sym: '000001.SS', name: '상해종합',   flag: '🇨🇳' }
+];
+async function loadIndices() {
+  var grid = document.getElementById('idx-grid');
+  var upd = document.getElementById('idx-updated');
+  if (!grid) return;
+  try {
+    var q = INDEX_LIST.map(function(it) { return encodeURIComponent(it.sym) + ':US'; }).join(',');
+    var res = await fetchWithTimeout('/api/stock-price?tickers=' + q, 15000);
+    if (!res || !res.ok) throw new Error('서버 오류');
+    var data = await res.json();
+    var r = data.results || {};
+    grid.innerHTML = INDEX_LIST.map(function(it) {
+      var d = r[it.sym];
+      if (!d) {
+        return '<div style="background:var(--surface2);border-radius:10px;padding:.75rem .85rem">' +
+          '<div style="font-size:.78rem;color:var(--muted)">' + it.flag + ' ' + it.name + '</div>' +
+          '<div style="font-size:.85rem;color:var(--muted);margin-top:.35rem">데이터 없음</div></div>';
+      }
+      var up = d.change >= 0;
+      var col = d.change === 0 ? 'var(--muted)' : up ? '#ff5c7a' : '#4c8dff'; // 국내 관례: 상승 빨강, 하락 파랑
+      var sign = up ? '+' : '';
+      var arrow = d.change === 0 ? '' : up ? '▲ ' : '▼ ';
+      return '<div style="background:var(--surface2);border-radius:10px;padding:.75rem .85rem;min-width:0">' +
+        '<div style="font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + it.flag + ' ' + it.name + '</div>' +
+        '<div style="font-size:1.15rem;font-weight:700;font-family:JetBrains Mono,monospace;color:var(--text);margin-top:.25rem">' +
+          d.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</div>' +
+        '<div style="font-size:.75rem;font-family:JetBrains Mono,monospace;color:' + col + ';margin-top:.15rem">' +
+          arrow + Math.abs(d.change).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
+          ' (' + sign + d.changeP.toFixed(2) + '%)</div></div>';
+    }).join('');
+    if (upd) {
+      var now = new Date();
+      upd.textContent = '전일 종가 대비 · ' + now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0') + ' 기준 (Yahoo Finance, 약간 지연될 수 있음)';
+    }
+  } catch (e) {
+    if (upd) upd.textContent = '지수를 불러오지 못했어요: ' + e.message;
   }
 }
 
