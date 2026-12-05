@@ -1755,8 +1755,37 @@ body.guest-mode #mock-list{filter:blur(7px);user-select:none;pointer-events:none
         <div id="kidx-updated" style="font-size:.72rem;color:var(--muted)">탭을 열면 불러와요</div>
         <button onclick="loadKisIndex(true)" style="flex-shrink:0;padding:.3rem .6rem;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-size:.72rem;cursor:pointer;font-family:inherit">↻ 새로고침</button>
       </div>
+      <!-- 선택한 지수 큰 그래프 -->
+      <div class="card" style="margin-bottom:1rem;padding:.9rem 1rem">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.6rem;flex-wrap:wrap">
+          <div style="min-width:0">
+            <div id="kch-name" style="font-size:.85rem;color:var(--muted);font-weight:600">코스피</div>
+            <div style="display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap;margin-top:.15rem">
+              <span id="kch-price" style="font-size:1.5rem;font-weight:800;font-family:JetBrains Mono,monospace;color:var(--text)">--</span>
+              <span id="kch-change" style="font-size:.8rem;font-family:JetBrains Mono,monospace;color:var(--muted)"></span>
+            </div>
+            <div id="kch-period" style="font-size:.72rem;color:var(--muted);margin-top:.1rem"></div>
+          </div>
+          <div id="kch-ranges" style="display:flex;gap:.25rem;flex-shrink:0">
+            <button data-r="1m" onclick="setKisChartRange('1m')" class="kch-rbtn">1개월</button>
+            <button data-r="3m" onclick="setKisChartRange('3m')" class="kch-rbtn">3개월</button>
+            <button data-r="1y" onclick="setKisChartRange('1y')" class="kch-rbtn">1년</button>
+            <button data-r="5y" onclick="setKisChartRange('5y')" class="kch-rbtn">5년</button>
+          </div>
+        </div>
+        <div id="kch-chart" style="position:relative;height:240px;margin-top:.6rem;touch-action:pan-y"></div>
+      </div>
+      <div style="font-size:.72rem;color:var(--muted);margin-bottom:.6rem">카드를 누르면 위 그래프가 그 지수로 바뀌어요</div>
       <div id="kidx-body"></div>
     </div>
+    <style>
+      .kch-rbtn{padding:.3rem .55rem;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:.72rem;cursor:pointer;font-family:inherit}
+      .kch-rbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+      .kidx-card{cursor:pointer;transition:border-color .15s}
+      .kidx-card:hover{border-color:var(--accent)}
+      .kidx-card.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+      @media(max-width:600px){ #kch-chart{height:200px} }
+    </style>
   </div>
 
   <!-- 📰 리포트 노트 (로그인한 오너/멤버 전용, 게스트는 메뉴·데이터 모두 막힘) -->
@@ -5727,8 +5756,117 @@ function setInvStudyTab(tab) {
     b.style.color = active ? '#fff' : 'var(--muted)';
   });
   document.querySelectorAll('.inv-study-panel').forEach(function(p) { p.style.display = p.id === 'inv-study-panel-' + tab ? '' : 'none'; });
-  if (tab === 'index') loadKisIndex(false);
+  if (tab === 'index') { loadKisIndex(false); if (!_kchData) loadKisChart(); }
 }
+
+// ── 선택 지수 큰 그래프 ──
+var _kchId = 'kospi', _kchRange = '3m', _kchData = null, _kchSeq = 0;
+function selectKisChart(id) {
+  _kchId = id;
+  document.querySelectorAll('.kidx-card').forEach(function(c) { c.classList.toggle('sel', c.dataset.id === id); });
+  var box = document.getElementById('kch-chart');
+  if (box && window.innerWidth < 900) box.closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  loadKisChart();
+}
+function setKisChartRange(r) { _kchRange = r; loadKisChart(); }
+async function loadKisChart() {
+  var box = document.getElementById('kch-chart');
+  if (!box) return;
+  document.querySelectorAll('#kch-ranges .kch-rbtn').forEach(function(b) { b.classList.toggle('on', b.dataset.r === _kchRange); });
+  var seq = ++_kchSeq;
+  box.style.opacity = '.45';
+  try {
+    var res = await fetchWithTimeout('/api/toss?action=kis-chart&id=' + _kchId + '&range=' + _kchRange, 20000);
+    var d = await res.json();
+    if (seq !== _kchSeq) return; // 그 사이 다른 지수/기간을 눌렀으면 버림
+    if (!res.ok || d.error) throw new Error(d.error || ('HTTP ' + res.status));
+    _kchData = d;
+    drawKisChart();
+  } catch (e) {
+    if (seq !== _kchSeq) return;
+    box.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:.82rem">그래프를 불러오지 못했어요: ' + pEsc(e.message) + '</div>';
+  } finally {
+    if (seq === _kchSeq) box.style.opacity = '';
+  }
+}
+function drawKisChart() {
+  var d = _kchData, box = document.getElementById('kch-chart');
+  if (!d || !box) return;
+  var hist = (d.hist || []).filter(function(h) { return h.v != null; });
+  var nameEl = document.getElementById('kch-name'), pEl = document.getElementById('kch-price'), cEl = document.getElementById('kch-change'), perEl = document.getElementById('kch-period');
+  var dec = d.rate ? 3 : (d.price >= 1000 ? 2 : (d.price < 10 ? 4 : 2));
+  var fmt = function(v) { return d.rate ? v.toFixed(3) + '%' : kidxFmt(v, dec); };
+  nameEl.textContent = d.name;
+  pEl.textContent = d.price != null ? fmt(d.price) : '--';
+  var ch = d.change || 0, dayCol = ch > 0 ? '#ff5c7a' : ch < 0 ? '#4c8dff' : 'var(--muted)';
+  cEl.style.color = dayCol;
+  cEl.textContent = (ch > 0 ? '▲ ' : ch < 0 ? '▼ ' : '') + (d.rate ? Math.abs(Math.round(ch * 100)) + 'bp' : kidxFmt(Math.abs(ch), dec) + ' (' + (d.changeP > 0 ? '+' : '') + Number(d.changeP || 0).toFixed(2) + '%)') + ' 전일 대비';
+  if (hist.length < 2) { box.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:.82rem">데이터가 부족해요</div>'; perEl.textContent = ''; return; }
+
+  var first = hist[0].v, last = hist[hist.length - 1].v, pd = last - first;
+  var col = pd > 0 ? '#ff5c7a' : pd < 0 ? '#4c8dff' : '#7b82a8';
+  var rLabel = { '1m': '1개월', '3m': '3개월', '1y': '1년', '5y': '5년' }[_kchRange];
+  var dLbl = function(s) { return s.slice(0, 4) + '.' + s.slice(4, 6) + '.' + s.slice(6, 8); };
+  perEl.innerHTML = rLabel + ' 동안 <span style="color:' + col + ';font-weight:700">' + (pd > 0 ? '+' : '') +
+    (d.rate ? Math.round(pd * 100) + 'bp' : (pd / first * 100).toFixed(2) + '%') + '</span> · ' + dLbl(hist[0].d) + ' ~ ' + dLbl(hist[hist.length - 1].d) +
+    ' · ' + ({ D: '일봉', W: '주봉', M: '월봉' }[d.period] || '');
+
+  var W = box.clientWidth || 600, H = box.clientHeight || 240, pL = 8, pR = 58, pT = 10, pB = 22;
+  var vals = hist.map(function(h) { return h.v; });
+  var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), pad = (mx - mn) * 0.08 || Math.abs(mx) * 0.01 || 1;
+  mn -= pad; mx += pad;
+  var X = function(i) { return pL + i / (hist.length - 1) * (W - pL - pR); };
+  var Y = function(v) { return pT + (1 - (v - mn) / (mx - mn)) * (H - pT - pB); };
+  var line = hist.map(function(h, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(h.v).toFixed(1); }).join('');
+  var area = line + 'L' + X(hist.length - 1).toFixed(1) + ' ' + (H - pB) + 'L' + X(0).toFixed(1) + ' ' + (H - pB) + 'Z';
+  var grid = '', ticks = 4;
+  for (var t = 0; t <= ticks; t++) {
+    var v = mn + (mx - mn) * t / ticks, y = Y(v);
+    grid += '<line x1="' + pL + '" x2="' + (W - pR) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="var(--border)" stroke-width="1" opacity=".6"/>' +
+      '<text x="' + (W - pR + 6) + '" y="' + (y + 3.5).toFixed(1) + '" fill="var(--muted)" font-size="10" font-family="JetBrains Mono,monospace">' + (d.rate ? v.toFixed(2) + '%' : kidxFmt(v, v >= 1000 ? 0 : dec)) + '</text>';
+  }
+  var xl = '', nX = W < 420 ? 3 : 5;
+  for (var k = 0; k < nX; k++) {
+    var idx = Math.round(k * (hist.length - 1) / (nX - 1)), s = hist[idx].d;
+    var lab = _kchRange === '5y' ? s.slice(2, 4) + '.' + s.slice(4, 6) : s.slice(4, 6) + '/' + s.slice(6, 8);
+    var anchor = k === 0 ? 'start' : k === nX - 1 ? 'end' : 'middle';
+    xl += '<text x="' + X(idx).toFixed(1) + '" y="' + (H - 6) + '" fill="var(--muted)" font-size="10" text-anchor="' + anchor + '">' + lab + '</text>';
+  }
+  box.innerHTML =
+    '<svg width="' + W + '" height="' + H + '" style="display:block;overflow:visible">' +
+      '<defs><linearGradient id="kchg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + col + '" stop-opacity=".22"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></linearGradient></defs>' +
+      grid + xl +
+      '<path d="' + area + '" fill="url(#kchg)"/>' +
+      '<path d="' + line + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<g id="kch-hover" style="display:none"><line id="kch-hl" y1="' + pT + '" y2="' + (H - pB) + '" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3"/>' +
+      '<circle id="kch-hc" r="4.5" fill="' + col + '" stroke="var(--surface)" stroke-width="2"/></g>' +
+    '</svg>' +
+    '<div id="kch-tip" style="display:none;position:absolute;top:0;pointer-events:none;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.35rem .55rem;font-size:.75rem;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.3)"></div>';
+
+  var svg = box.querySelector('svg'), hg = document.getElementById('kch-hover'), hl = document.getElementById('kch-hl'), hc = document.getElementById('kch-hc'), tip = document.getElementById('kch-tip');
+  function show(clientX) {
+    var r = svg.getBoundingClientRect(), x = clientX - r.left;
+    var i = Math.max(0, Math.min(hist.length - 1, Math.round((x - pL) / (W - pL - pR) * (hist.length - 1))));
+    var px = X(i), py = Y(hist[i].v);
+    hg.style.display = ''; hl.setAttribute('x1', px); hl.setAttribute('x2', px); hc.setAttribute('cx', px); hc.setAttribute('cy', py);
+    var fromStart = hist[i].v - first;
+    tip.innerHTML = '<div style="color:var(--muted)">' + dLbl(hist[i].d) + '</div><div style="font-weight:700;color:var(--text);font-family:JetBrains Mono,monospace">' + fmt(hist[i].v) + '</div>' +
+      '<div style="color:var(--muted);font-size:.7rem">기간 시작 대비 ' + (fromStart > 0 ? '+' : '') + (d.rate ? Math.round(fromStart * 100) + 'bp' : (fromStart / first * 100).toFixed(2) + '%') + '</div>';
+    tip.style.display = '';
+    var tw = tip.offsetWidth, left = px + 12;
+    if (left + tw > W) left = px - tw - 12;
+    tip.style.left = Math.max(0, left) + 'px';
+    tip.style.top = Math.max(0, Math.min(H - tip.offsetHeight - pB, py - tip.offsetHeight / 2)) + 'px';
+  }
+  function hide() { hg.style.display = 'none'; tip.style.display = 'none'; }
+  svg.addEventListener('pointermove', function(e) { show(e.clientX); });
+  svg.addEventListener('pointerdown', function(e) { show(e.clientX); });
+  svg.addEventListener('pointerleave', hide);
+}
+window.addEventListener('resize', function() {
+  clearTimeout(window._kchRz);
+  window._kchRz = setTimeout(function() { var p = document.getElementById('inv-study-panel-index'); if (p && p.style.display !== 'none') drawKisChart(); }, 150);
+});
 
 // ── 투자공부 > 지수: 한국투자증권 API 실제 값 ──
 var _kidxLoadedAt = 0;
@@ -5769,7 +5907,7 @@ async function loadKisIndex(force) {
           var chStr = it.rate ? arrow + Math.abs(Math.round(ch * 100)) + 'bp'
                               : arrow + kidxFmt(Math.abs(ch), dec) + ' (' + (it.changeP > 0 ? '+' : '') + Number(it.changeP || 0).toFixed(2) + '%)';
           var dt = it.date ? it.date.slice(4, 6) + '/' + it.date.slice(6, 8) : '';
-          return '<div class=\"card\" style=\"padding:.75rem .85rem;margin:0;min-width:0\">' +
+          return '<div class=\"card kidx-card' + (it.id === _kchId ? ' sel' : '') + '\" data-id=\"' + it.id + '\" onclick=\"selectKisChart(\'' + it.id + '\')\" style=\"padding:.75rem .85rem;margin:0;min-width:0\">' +
             '<div style=\"display:flex;justify-content:space-between;gap:.3rem;font-size:.78rem;color:var(--muted)\"><span style=\"white-space:nowrap;overflow:hidden;text-overflow:ellipsis\">' + pEsc(it.name) + '</span><span style=\"flex-shrink:0;font-size:.68rem\">' + dt + '</span></div>' +
             '<div style=\"font-size:1.15rem;font-weight:700;font-family:JetBrains Mono,monospace;color:var(--text);margin-top:.25rem\">' + priceStr + '</div>' +
             '<div style=\"font-size:.74rem;font-family:JetBrains Mono,monospace;color:' + col + ';margin-top:.1rem\">' + chStr + '</div>' +
