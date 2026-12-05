@@ -72,8 +72,8 @@ async function handleKisIndex(req, res) {
 }
 
 // 지수 1개 캔들 차트 (period: D 일봉, W 주봉, M 월봉, Y 년봉)
-// KIS는 1회 최대 100개라 날짜를 거슬러 올라가며 여러 번 받아 이어붙임 (이동평균 120 계산용)
-var KIS_PERIOD = { D: { win: 150, pages: 3 }, W: { win: 720, pages: 3 }, M: { win: 3100, pages: 2 }, Y: { win: 9000, pages: 1 } };
+// KIS는 1회 최대 50개라 날짜를 거슬러 올라가며 여러 번 받아 이어붙임 (이동평균 120 계산용)
+var KIS_PERIOD = { D: { win: 100, pages: 6 }, W: { win: 400, pages: 4 }, M: { win: 1600, pages: 3 }, Y: { win: 9500, pages: 1 } };
 async function handleKisChart(req, res) {
   var it = KIS_INDEX.find(function(x) { return x.id === req.query.id; });
   var period = KIS_PERIOD[req.query.period] ? req.query.period : 'D';
@@ -87,7 +87,7 @@ async function handleKisChart(req, res) {
     r.hist.forEach(function(h) { all[h.d] = h; });
     var oldest = r.hist[0].d;
     end = new Date(Date.UTC(+oldest.slice(0, 4), +oldest.slice(4, 6) - 1, +oldest.slice(6, 8)) - 86400000 - 9 * 3600000);
-    if (r.hist.length < 90) break; // 더 과거 데이터 없음
+    if (r.hist.length < 45) break; // 더 과거 데이터 없음 (KIS는 1회 최대 50개)
   }
   q.hist = Object.keys(all).sort().map(function(k) { return all[k]; });
   res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=900');

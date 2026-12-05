@@ -1760,12 +1760,15 @@ body.guest-mode #mock-list{filter:blur(7px);user-select:none;pointer-events:none
         </div>
         <div id="kch-price" class="tc-price">--</div>
         <div id="kch-change" class="tc-change">&nbsp;</div>
-        <div id="kch-chart" class="tc-chart"></div>
-        <div id="kch-ranges" class="tc-seg">
-          <button data-r="1m" onclick="setKisChartRange('1m')">1달</button>
-          <button data-r="3m" onclick="setKisChartRange('3m')">3달</button>
-          <button data-r="1y" onclick="setKisChartRange('1y')">1년</button>
-          <button data-r="5y" onclick="setKisChartRange('5y')">5년</button>
+        <div id="kch-ranges" class="tc-tabs">
+          <button data-r="D" onclick="setKisChartRange('D')">일</button>
+          <button data-r="W" onclick="setKisChartRange('W')">주</button>
+          <button data-r="M" onclick="setKisChartRange('M')">월</button>
+          <button data-r="Y" onclick="setKisChartRange('Y')">년</button>
+        </div>
+        <div class="tc-chart-box">
+          <div id="kch-legend" class="tc-legend"></div>
+          <div id="kch-chart" class="tc-chart"></div>
         </div>
         <div id="kidx-updated" class="tc-foot">탭을 열면 불러와요</div>
       </div>
@@ -1782,7 +1785,15 @@ body.guest-mode #mock-list{filter:blur(7px);user-select:none;pointer-events:none
       .tc-price{font-size:2rem;font-weight:700;color:#fff;letter-spacing:-.02em;margin-top:.15rem;line-height:1.25}
       .tc-change{font-size:.95rem;font-weight:500;margin-top:.15rem;color:var(--t-sub);min-height:1.4em}
       .tc-change b{font-weight:600}
-      .tc-chart{position:relative;height:260px;margin:1.1rem -.4rem .4rem;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+      .tc-tabs{display:flex;gap:.2rem;margin:1rem 0 .5rem}
+      .tc-tabs button{border:none;background:transparent;color:var(--t-sub);font-family:inherit;font-size:.9rem;font-weight:600;padding:.35rem .7rem;border-radius:8px;cursor:pointer}
+      .tc-tabs button.on{background:rgba(255,255,255,.1);color:#fff}
+      .tc-chart-box{position:relative;border-top:1px solid rgba(255,255,255,.06);margin:0 -1.4rem;padding:0 .4rem}
+      .tc-legend{position:absolute;top:.5rem;left:1rem;z-index:3;font-size:.74rem;color:var(--t-sub);line-height:1.6;pointer-events:none;text-shadow:0 0 4px #1b1f2c}
+      .tc-legend b{font-weight:600;color:#e5e8eb;margin-right:.55rem}
+      .tc-legend .ma{margin-right:.45rem;font-weight:600}
+      .tc-chart{position:relative;height:440px}
+      .tc-chart a[href*="tradingview"]{opacity:.5}
       .tc-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:rgba(255,255,255,.04);border-radius:12px;padding:4px;margin-top:.6rem}
       .tc-seg button{border:none;background:transparent;color:var(--t-sub);font-family:inherit;font-size:.88rem;font-weight:600;padding:.55rem 0;border-radius:9px;cursor:pointer;transition:background .15s,color .15s}
       .tc-seg button.on{background:rgba(255,255,255,.1);color:#fff}
@@ -1799,7 +1810,9 @@ body.guest-mode #mock-list{filter:blur(7px);user-select:none;pointer-events:none
       @media(max-width:600px){
         .tc-wrap{padding:1.15rem 1.1rem .9rem;border-radius:18px}
         .tc-price{font-size:1.75rem}
-        .tc-chart{height:210px}
+        .tc-chart{height:360px}
+        .tc-chart-box{margin:0 -1.1rem}
+        .tc-legend{left:.8rem;font-size:.7rem}
         .tc-grid{grid-template-columns:1fr 1fr}
       }
     </style>
@@ -5777,9 +5790,8 @@ function setInvStudyTab(tab) {
 }
 
 // ── 선택 지수 큰 그래프 (토스증권 스타일) ──
-var _kchId = 'kospi', _kchRange = '3m', _kchData = null, _kchSeq = 0, _kidxItems = {};
+var _kchId = 'kospi', _kchRange = 'D', _kchData = null, _kchSeq = 0, _kidxItems = {};
 var K_RED = '#f04452', K_BLUE = '#3182f6', K_SUB = '#8b95a1';
-var K_RANGE_LABEL = { '1m': '1달', '3m': '3달', '1y': '1년', '5y': '5년' };
 function kidxFmt(n, dec) { return Number(n).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
 function kDec(price, rate) { return rate ? 3 : (price >= 1000 ? 2 : (price < 10 ? 4 : 2)); }
 function kVal(v, rate, dec) { return rate ? v.toFixed(3) + '%' : kidxFmt(v, dec); }
@@ -5804,27 +5816,28 @@ function selectKisChart(id) {
 }
 function setKisChartRange(r) { _kchRange = r; loadKisChart(); }
 
-function kchHeader(d, hover) {
+function kchHeader(d) {
   var nameEl = document.getElementById('kch-name'), pEl = document.getElementById('kch-price'), cEl = document.getElementById('kch-change');
   if (!pEl) return;
   var dec = kDec(d.price, d.rate);
   nameEl.textContent = d.name;
-  if (hover) {
-    // 스크럽 중: 그 날짜 값과 기간 시작 대비
-    pEl.textContent = kVal(hover.v, d.rate, dec);
-    var diff = hover.v - hover.base, pct = hover.base ? diff / hover.base * 100 : 0;
-    cEl.innerHTML = '<span style="color:' + K_SUB + '">' + kDate(hover.d) + '</span> · <b style="color:' + kCol(diff) + '">' + kChg(diff, pct, d.rate, dec) + '</b>';
-    return;
-  }
   pEl.textContent = d.price != null ? kVal(d.price, d.rate, dec) : '--';
-  var html = '어제보다 <b style="color:' + kCol(d.change) + '">' + kChg(d.change || 0, d.changeP, d.rate, dec) + '</b>';
-  var h = d.hist || [];
-  if (h.length > 1) {
-    var pd = h[h.length - 1].v - h[0].v;
-    html += '<span style="color:#4e5968"> · </span>' + K_RANGE_LABEL[_kchRange] + ' <b style="color:' + kCol(pd) + '">' +
-      (d.rate ? kSign(pd) + Math.abs(Math.round(pd * 100)) + 'bp' : kSign(pd) + Math.abs(pd / h[0].v * 100).toFixed(2) + '%') + '</b>';
-  }
-  cEl.innerHTML = html;
+  cEl.innerHTML = '어제보다 <b style="color:' + kCol(d.change) + '">' + kChg(d.change || 0, d.changeP, d.rate, dec) + '</b>';
+}
+
+// ── 캔들 차트 (TradingView Lightweight Charts, 오픈소스) ──
+var _lwcPromise = null, _kch = null;
+var K_MA = [{ n: 5, c: '#34c38f' }, { n: 20, c: '#f06a6a' }, { n: 60, c: '#f5a623' }, { n: 120, c: '#9b6bff' }];
+var K_VISIBLE = { D: 130, W: 104, M: 120, Y: 999 };
+function ensureLWC() {
+  if (window.LightweightCharts) return Promise.resolve();
+  if (!_lwcPromise) _lwcPromise = new Promise(function(ok, fail) {
+    var s = document.createElement('script');
+    s.src = 'https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js';
+    s.onload = ok; s.onerror = function() { _lwcPromise = null; fail(new Error('차트 라이브러리 로드 실패')); };
+    document.head.appendChild(s);
+  });
+  return _lwcPromise;
 }
 
 async function loadKisChart() {
@@ -5835,86 +5848,131 @@ async function loadKisChart() {
   box.style.transition = 'opacity .2s';
   box.style.opacity = '.35';
   try {
-    var res = await fetchWithTimeout('/api/toss?action=kis-chart&id=' + _kchId + '&range=' + _kchRange, 20000);
-    var d = await res.json();
+    var both = await Promise.all([ensureLWC(), fetchWithTimeout('/api/toss?action=kis-chart&id=' + _kchId + '&period=' + _kchRange, 25000)]);
+    var res = both[1], d = await res.json();
     if (seq !== _kchSeq) return; // 그 사이 다른 지수/기간을 눌렀으면 버림
     if (!res.ok || d.error) throw new Error(d.error || ('HTTP ' + res.status));
     d.hist = (d.hist || []).filter(function(h) { return h.v != null; });
     _kchData = d;
-    drawKisChart(true);
+    drawKisChart();
   } catch (e) {
     if (seq !== _kchSeq) return;
+    if (_kch) { _kch.chart.remove(); _kch = null; }
     box.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:' + K_SUB + ';font-size:.85rem">그래프를 불러오지 못했어요</div>';
   } finally {
     if (seq === _kchSeq) box.style.opacity = '';
   }
 }
 
-function drawKisChart(animate) {
-  var d = _kchData, box = document.getElementById('kch-chart');
-  if (!d || !box) return;
+function drawKisChart() {
+  var d = _kchData, box = document.getElementById('kch-chart'), legend = document.getElementById('kch-legend');
+  if (!d || !box || !window.LightweightCharts) return;
   kchHeader(d);
-  var hist = d.hist;
-  if (hist.length < 2) { box.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:' + K_SUB + ';font-size:.85rem">데이터가 부족해요</div>'; return; }
+  if (_kch) { _kch.chart.remove(); _kch = null; }
+  box.innerHTML = '';
+  var LWC = window.LightweightCharts;
+  var dec = kDec(d.price, d.rate), axisDec = d.rate ? 2 : (d.price >= 1000 ? 0 : dec);
+  var fmt = function(v) { return d.rate ? v.toFixed(3) + '%' : kidxFmt(v, dec); };
+  var toT = function(s) { return s.slice(0, 4) + '-' + s.slice(4, 6) + '-' + s.slice(6, 8); };
 
-  var dec = kDec(d.price, d.rate);
-  var W = box.clientWidth || 600, H = box.clientHeight || 260, pX = 8, pT = 30, pB = 30;
-  var vals = hist.map(function(h) { return h.v; });
-  var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals);
-  if (mx === mn) { mx += 1; mn -= 1; }
-  var iMax = vals.indexOf(Math.max.apply(null, vals)), iMin = vals.indexOf(Math.min.apply(null, vals));
-  var X = function(i) { return pX + i / (hist.length - 1) * (W - pX * 2); };
-  var Y = function(v) { return pT + (1 - (v - mn) / (mx - mn)) * (H - pT - pB); };
-  var first = vals[0], last = vals[vals.length - 1], col = kCol(last - first);
+  // 시고저가가 비어 있으면(일부 금리·환율) 종가로 채움
+  var bars = d.hist.map(function(h) {
+    var c = h.v, o = h.o || c, hi = Math.max(h.h || c, o, c), lo = Math.min(h.l || c, o, c);
+    return { time: toT(h.d), open: o, high: hi, low: lo, close: c, vol: h.vol || 0 };
+  });
+  var hasVol = bars.some(function(b) { return b.vol > 0; });
 
-  var line = hist.map(function(h, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(h.v).toFixed(1); }).join('');
-  var area = line + 'L' + X(hist.length - 1).toFixed(1) + ' ' + H + 'L' + X(0).toFixed(1) + ' ' + H + 'Z';
-  var baseY = Y(first).toFixed(1);
-  // 최고/최저 라벨: 가장자리에서는 안쪽으로 정렬
-  function lab(i, v, txt, dy) {
-    var x = X(i), anchor = x < 70 ? 'start' : x > W - 70 ? 'end' : 'middle';
-    return '<text x="' + x.toFixed(1) + '" y="' + (Y(v) + dy).toFixed(1) + '" text-anchor="' + anchor + '" fill="' + K_SUB + '" font-size="12" font-weight="500">' + txt + ' ' + kVal(v, d.rate, d.rate ? 3 : dec) + '</text>';
+  var chart = LWC.createChart(box, {
+    autoSize: true,
+    layout: { background: { type: 'solid', color: 'transparent' }, textColor: '#8b95a1', fontSize: 11,
+      fontFamily: "'Pretendard Variable', Pretendard, 'Noto Sans KR', sans-serif" },
+    grid: { vertLines: { color: 'rgba(255,255,255,.035)' }, horzLines: { color: 'rgba(255,255,255,.035)' } },
+    rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.12, bottom: hasVol ? 0.3 : 0.08 } },
+    timeScale: { borderVisible: false, rightOffset: 3, barSpacing: 6, fixLeftEdge: true,
+      tickMarkFormatter: function(t, type) {
+        var y = t.year, m = t.month, dd = t.day;
+        if (typeof t === 'string') { y = +t.slice(0, 4); m = +t.slice(5, 7); dd = +t.slice(8, 10); }
+        return type === 0 ? y + '년' : type === 1 ? m + '월' : dd + '일';
+      } },
+    crosshair: { mode: LWC.CrosshairMode.Normal,
+      vertLine: { color: 'rgba(255,255,255,.25)', width: 1, style: 2, labelBackgroundColor: '#4e5968' },
+      horzLine: { color: 'rgba(255,255,255,.25)', width: 1, style: 2, labelBackgroundColor: '#4e5968' } },
+    localization: { locale: 'ko-KR',
+      priceFormatter: function(v) { return d.rate ? v.toFixed(axisDec) + '%' : kidxFmt(v, axisDec); },
+      timeFormatter: function(t) { var s = typeof t === 'string' ? t : t.year + '-' + String(t.month).padStart(2, '0') + '-' + String(t.day).padStart(2, '0'); return s.slice(2).replace(/-/g, '.'); } },
+    handleScroll: { vertTouchDrag: false },
+  });
+
+  var candle = chart.addCandlestickSeries({
+    upColor: K_RED, downColor: K_BLUE, borderVisible: false, wickUpColor: K_RED, wickDownColor: K_BLUE,
+    priceLineColor: '#8b95a1', priceLineStyle: 2,
+    priceFormat: { type: 'custom', minMove: Math.pow(10, -dec), formatter: fmt },
+  });
+  candle.setData(bars.map(function(b) { return { time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }; }));
+
+  // 이동평균선
+  var maSeries = K_MA.map(function(m) {
+    var s = chart.addLineSeries({ color: m.c, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+    var out = [], sum = 0;
+    bars.forEach(function(b, i) { sum += b.close; if (i >= m.n) sum -= bars[i - m.n].close; if (i >= m.n - 1) out.push({ time: b.time, value: sum / m.n }); });
+    s.setData(out);
+    return { n: m.n, c: m.c, s: s, map: out.reduce(function(a, x) { a[x.time] = x.value; return a; }, {}) };
+  });
+
+  // 거래량 + 거래량 20 이동평균
+  if (hasVol) {
+    var vol = chart.addHistogramSeries({ priceScaleId: 'vol', priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
+    chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.78, bottom: 0 }, borderVisible: false });
+    vol.setData(bars.map(function(b, i) {
+      var up = i === 0 ? b.close >= b.open : b.close >= bars[i - 1].close;
+      return { time: b.time, value: b.vol, color: up ? 'rgba(240,68,82,.55)' : 'rgba(49,130,246,.55)' };
+    }));
+    var vma = chart.addLineSeries({ priceScaleId: 'vol', color: 'rgba(120,160,255,.8)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+    var vo = [], vs = 0;
+    bars.forEach(function(b, i) { vs += b.vol; if (i >= 20) vs -= bars[i - 20].vol; if (i >= 19) vo.push({ time: b.time, value: vs / 20 }); });
+    vma.setData(vo);
   }
-  box.innerHTML =
-    '<svg width="' + W + '" height="' + H + '" style="display:block;overflow:visible">' +
-      '<defs><linearGradient id="kchg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + col + '" stop-opacity=".16"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></linearGradient></defs>' +
-      '<line x1="0" x2="' + W + '" y1="' + baseY + '" y2="' + baseY + '" stroke="#4e5968" stroke-width="1" stroke-dasharray="2 4"/>' +
-      '<path d="' + area + '" fill="url(#kchg)"/>' +
-      '<path id="kch-line" d="' + line + '" fill="none" stroke="' + col + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>' +
-      lab(iMax, mx, '최고', -12) + lab(iMin, mn, '최저', 22) +
-      '<g id="kch-hover" style="display:none">' +
-        '<line id="kch-hl" y1="' + (pT - 8) + '" y2="' + H + '" stroke="#fff" stroke-opacity=".22" stroke-width="1"/>' +
-        '<circle id="kch-hc" r="5.5" fill="' + col + '" stroke="#1b1f2c" stroke-width="3"/>' +
-      '</g>' +
-    '</svg>';
 
-  if (animate) {
-    var p = document.getElementById('kch-line'), len = p.getTotalLength();
-    p.style.strokeDasharray = len; p.style.strokeDashoffset = len;
-    p.getBoundingClientRect();
-    p.style.transition = 'stroke-dashoffset .7s cubic-bezier(.33,1,.68,1)';
-    p.style.strokeDashoffset = 0;
+  // 보이는 구간의 최고/최저 표시 (현재가 대비 %, 날짜)
+  var last = bars[bars.length - 1].close;
+  function markExtremes() {
+    var r = chart.timeScale().getVisibleLogicalRange();
+    if (!r) return;
+    var a = Math.max(0, Math.ceil(r.from)), b = Math.min(bars.length - 1, Math.floor(r.to));
+    if (b <= a) { candle.setMarkers([]); return; }
+    var iH = a, iL = a;
+    for (var i = a; i <= b; i++) { if (bars[i].high > bars[iH].high) iH = i; if (bars[i].low < bars[iL].low) iL = i; }
+    var lab = function(v, t) {
+      var p = (last - v) / v * 100;
+      return fmt(v) + ' (' + (p > 0 ? '+' : '') + p.toFixed(2) + '%, ' + t.slice(2).replace(/-/g, '.') + ')';
+    };
+    var mk = [
+      { time: bars[iH].time, position: 'aboveBar', color: K_RED, shape: 'arrowDown', size: 0.6, text: lab(bars[iH].high, bars[iH].time) },
+      { time: bars[iL].time, position: 'belowBar', color: K_BLUE, shape: 'arrowUp', size: 0.6, text: lab(bars[iL].low, bars[iL].time) },
+    ].sort(function(x, y) { return x.time < y.time ? -1 : x.time > y.time ? 1 : 0; });
+    candle.setMarkers(iH === iL ? [mk[0]] : mk);
   }
 
-  var svg = box.querySelector('svg'), hg = document.getElementById('kch-hover'), hl = document.getElementById('kch-hl'), hc = document.getElementById('kch-hc');
-  function show(clientX) {
-    var r = svg.getBoundingClientRect();
-    var i = Math.max(0, Math.min(hist.length - 1, Math.round((clientX - r.left - pX) / (W - pX * 2) * (hist.length - 1))));
-    var px = X(i).toFixed(1), py = Y(hist[i].v).toFixed(1);
-    hg.style.display = ''; hl.setAttribute('x1', px); hl.setAttribute('x2', px); hc.setAttribute('cx', px); hc.setAttribute('cy', py);
-    kchHeader(d, { d: hist[i].d, v: hist[i].v, base: first });
+  // 왼쪽 위 범례: 시작/고가/저가/종가 + 이동평균
+  function showLegend(b) {
+    if (!legend || !b) return;
+    var col = b.close >= b.open ? K_RED : K_BLUE;
+    legend.innerHTML = '시작 <b>' + fmt(b.open) + '</b>고가 <b style="color:' + K_RED + '">' + fmt(b.high) + '</b>저가 <b style="color:' + K_BLUE + '">' + fmt(b.low) + '</b>종가 <b style="color:' + col + '">' + fmt(b.close) + '</b><br>' +
+      '이동평균선 ' + maSeries.map(function(m) { return '<span class="ma" style="color:' + m.c + '">' + m.n + '</span>'; }).join('');
   }
-  function hide() { hg.style.display = 'none'; kchHeader(d); }
-  svg.addEventListener('pointermove', function(e) { show(e.clientX); });
-  svg.addEventListener('pointerdown', function(e) { show(e.clientX); });
-  svg.addEventListener('pointerleave', hide);
-  svg.addEventListener('pointerup', function(e) { if (e.pointerType !== 'mouse') hide(); });
-  svg.addEventListener('pointercancel', hide);
+  var byTime = bars.reduce(function(a, b) { a[b.time] = b; return a; }, {});
+  showLegend(bars[bars.length - 1]);
+  chart.subscribeCrosshairMove(function(p) {
+    var t = p && p.time ? (typeof p.time === 'string' ? p.time : p.time.year + '-' + String(p.time.month).padStart(2, '0') + '-' + String(p.time.day).padStart(2, '0')) : null;
+    showLegend(t && byTime[t] ? byTime[t] : bars[bars.length - 1]);
+  });
+
+  var n = bars.length, show = Math.min(n, K_VISIBLE[_kchRange] || 130);
+  chart.timeScale().setVisibleLogicalRange({ from: n - show - 0.5, to: n + 2 });
+  chart.timeScale().subscribeVisibleLogicalRangeChange(function() { clearTimeout(window._kchMk); window._kchMk = setTimeout(markExtremes, 60); });
+  markExtremes();
+  _kch = { chart: chart };
 }
-window.addEventListener('resize', function() {
-  clearTimeout(window._kchRz);
-  window._kchRz = setTimeout(function() { var p = document.getElementById('inv-study-panel-index'); if (p && p.style.display !== 'none') drawKisChart(false); }, 150);
-});
 
 // ── 투자공부 > 지수 카드: 한국투자증권 API 실제 값 ──
 var _kidxLoadedAt = 0;
