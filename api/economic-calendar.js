@@ -244,7 +244,8 @@ function sendPushNotif(endpoint,p256dh,auth,vapidPub,vapidPriv,payload){
 // ── Push 액션 핸들러 ──
 async function handlePushSetup(req,res){
   var pub=await getSetting('vapid_public_key');
-  if(!pub){var keys=generateVapidKeys();await setSetting('vapid_public_key',keys.publicKey);await setSetting('vapid_private_key',keys.privateKey);pub=keys.publicKey;}
+  // 비밀키는 공개 테이블(settings)에 절대 저장하지 않음 — Vercel 환경변수 VAPID_PRIVATE_KEY 에만 둔다
+  if(!pub) return res.status(500).json({error:'VAPID 공개키 없음 (settings.vapid_public_key)'});
   res.json({publicKey:pub});
 }
 
@@ -269,7 +270,7 @@ async function handlePushSend(req,res){
   var secret=process.env.CRON_SECRET;
   if(secret&&req.headers['x-cron-secret']!==secret) return res.status(401).json({error:'Unauthorized'});
 
-  var vapidPub=await getSetting('vapid_public_key'), vapidPriv=await getSetting('vapid_private_key');
+  var vapidPub=await getSetting('vapid_public_key'), vapidPriv=(process.env.VAPID_PRIVATE_KEY || null);
   if(!vapidPub||!vapidPriv) return res.status(500).json({error:'VAPID 키 없음 — /api/economic-calendar?action=push-setup 먼저 호출'});
 
   var subRes=await supaRest('GET','/rest/v1/push_subscriptions?select=*',null);
@@ -400,7 +401,7 @@ async function handlePushSend(req,res){
 
 // ── 리버풀 경기 알림 (Vercel Cron: 매일 23:00 UTC = 익일 08:00 KST) ──
 async function handlePushLFC(req, res) {
-  var vapidPub = await getSetting('vapid_public_key'), vapidPriv = await getSetting('vapid_private_key');
+  var vapidPub = await getSetting('vapid_public_key'), vapidPriv = (process.env.VAPID_PRIVATE_KEY || null);
   if (!vapidPub || !vapidPriv) return res.json({ ok: false, reason: 'no vapid' });
 
   var subRes = await supaRest('GET', '/rest/v1/push_subscriptions?select=*', null);
@@ -778,7 +779,7 @@ async function handleEarningsSync(req, res) {
 
 // 테스트용: 실제 알림 조건과 무관하게 구독자 전원에게 즉시 푸시 1건 발송
 async function handleTestPush(req, res) {
-  var vapidPub=await getSetting('vapid_public_key'), vapidPriv=await getSetting('vapid_private_key');
+  var vapidPub=await getSetting('vapid_public_key'), vapidPriv=(process.env.VAPID_PRIVATE_KEY || null);
   if(!vapidPub||!vapidPriv) return res.status(500).json({error:'VAPID 키 없음'});
 
   var subRes=await supaRest('GET','/rest/v1/push_subscriptions?select=*',null);
@@ -943,7 +944,7 @@ async function getDartStockCodeMap() {
 }
 
 async function webPushAll(payload) {
-  var vapidPub = await getSetting('vapid_public_key'), vapidPriv = await getSetting('vapid_private_key');
+  var vapidPub = await getSetting('vapid_public_key'), vapidPriv = (process.env.VAPID_PRIVATE_KEY || null);
   if (!vapidPub || !vapidPriv) return;
   var subRes = await supaRest('GET', '/rest/v1/push_subscriptions?select=*', null);
   var subs = []; try { var sp = JSON.parse(subRes.body); subs = Array.isArray(sp) ? sp : []; } catch(_) {}
