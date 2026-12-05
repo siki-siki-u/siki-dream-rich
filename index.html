@@ -295,10 +295,6 @@ tr:hover td{background:rgba(108,138,255,.03)}
   .card-btn-row{display:flex;flex-wrap:nowrap;gap:.4rem;overflow-x:auto;-webkit-overflow-scrolling:touch}
 }
 @media(max-width:640px){
-  #page-market .tradingview-widget-container[style*="500px"]{height:400px!important}
-  #page-market .tradingview-widget-container[style*="520px"]{height:420px!important}
-  #page-market .tradingview-widget-container[style*="400px"]{height:320px!important}
-  #page-market .tradingview-widget-container[style*="450px"]{height:360px!important}
   .grid3{grid-template-columns:1fr}
   #tx-date,#tx-cat,#tx-amount,#tx-desc{width:100%!important;min-width:0!important}
   .asset-row label{min-width:100px!important}
@@ -542,7 +538,7 @@ body.guest-mode #mock-list{filter:blur(7px);user-select:none;pointer-events:none
   <div class="bn-item active" id="bn-dashboard" onclick="showPage('dashboard',null)"><span>🏠</span><span>홈</span></div>
   <div class="bn-item" id="bn-budget" onclick="showPage('budget',null)"><span>💰</span><span>가계부</span></div>
   <div class="bn-item" id="bn-assets" onclick="showPage('assets',null)"><span>🏦</span><span>자산</span></div>
-  <div class="bn-item" id="bn-market" onclick="showPage('market',null)"><span>📊</span><span>마켓</span></div>
+  <div class="bn-item" id="bn-inv-study" onclick="showPage('inv-study',null)"><span>📚</span><span>공부</span></div>
   <div class="bn-item" id="bn-more" onclick="toggleSidebar()"><span>☰</span><span>더보기</span></div>
 </nav>
 
@@ -608,7 +604,6 @@ body.guest-mode #mock-list{filter:blur(7px);user-select:none;pointer-events:none
       <div class="nav-label">재정</div>
       <div class="nav-item" onclick="showPage('budget',this);closeSidebar()"><span class="icon">💰</span> 가계부</div>
       <div class="nav-item" onclick="showPage('assets',this);closeSidebar()"><span class="icon">🏦</span> 자산현황</div>
-      <div class="nav-item" onclick="showPage('market',this);closeSidebar()"><span class="icon">📊</span> 마켓 현황</div>
 
       <div class="nav-label">투자공부</div>
       <div class="nav-item" onclick="showPage('inv-status',this);closeSidebar()"><span class="icon">📈</span> 투자 현황</div>
@@ -1363,238 +1358,6 @@ body.guest-mode #mock-list{filter:blur(7px);user-select:none;pointer-events:none
 
 
 
-  <!-- 마켓 현황 -->
-  <div class="page" id="page-market">
-    <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem;flex-wrap:nowrap">
-      <div style="min-width:0">
-        <h2>📊 글로벌 마켓 현황</h2>
-        <p>VIX · 엔/달러 환율 · S&P 섹터 히트맵 · 환율 · 원자재 · 크립토</p>
-      </div>
-      <button id="econ-notify-btn" onclick="toggleEconNotify()" style="display:none;flex-shrink:0;padding:.4rem .75rem;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-size:.78rem;cursor:pointer;white-space:nowrap;font-family:inherit;transition:all .2s">🔔 알림 켜기</button>
-    </div>
-
-    <!-- 환율/크립토 오버뷰 (지수는 투자공부 탭으로 이동) -->
-    <div class="card" style="padding:0;overflow:hidden;margin-bottom:1.5rem">
-      <div class="tradingview-widget-container" style="height:500px">
-        <div class="tradingview-widget-container__widget" style="height:100%"></div>
-        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js" async>
-        {
-          "colorTheme": "dark",
-          "dateRange": "1M",
-          "showChart": true,
-          "locale": "kr",
-          "isTransparent": true,
-          "showSymbolLogo": true,
-          "showFloatingTooltip": false,
-          "width": "100%",
-          "height": "500",
-          "tabs": [
-            {
-              "title": "💱 환율/원자재",
-              "symbols": [
-                {"s":"FX:USDKRW","d":"달러/원"},
-                {"s":"FX:EURUSD","d":"유로/달러"},
-                {"s":"FX:USDJPY","d":"달러/엔"},
-                {"s":"COMEX:GC1!","d":"금"},
-                {"s":"NYMEX:CL1!","d":"WTI 원유"},
-                {"s":"COMEX:SI1!","d":"은"}
-              ],
-              "originalTitle":"Forex"
-            },
-            {
-              "title": "₿ 크립토",
-              "symbols": [
-                {"s":"BITSTAMP:BTCUSD","d":"비트코인"},
-                {"s":"BITSTAMP:ETHUSD","d":"이더리움"},
-                {"s":"BINANCE:SOLUSDT","d":"솔라나"},
-                {"s":"BINANCE:BNBUSDT","d":"BNB"},
-                {"s":"BINANCE:XRPUSDT","d":"리플"}
-              ],
-              "originalTitle":"Crypto"
-            }
-          ]
-        }
-        </script>
-      </div>
-    </div>
-
-    <!-- VIX 지수 -->
-    <div class="card" style="margin-bottom:1.5rem">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:.6rem">
-        <div>
-          <div style="font-size:1rem;font-weight:700;color:var(--text)">😱 VIX 공포지수</div>
-          <div style="font-size:.78rem;color:var(--muted);margin-top:.2rem">CBOE 변동성 지수 · 20↓ 안정 · 30↑ 공포 · 40↑ 극공포</div>
-        </div>
-        <div style="display:flex;align-items:center;gap:.8rem">
-          <div id="vix-badge" style="font-size:1.6rem;font-weight:800;font-family:JetBrains Mono,monospace;color:var(--muted)">--</div>
-          <div>
-            <div id="vix-change" style="font-size:.8rem;font-family:JetBrains Mono,monospace;color:var(--muted)"></div>
-            <div id="vix-level" style="font-size:.72rem;font-weight:700;margin-top:.1rem"></div>
-          </div>
-        </div>
-      </div>
-      <div id="vix-chart" style="min-height:140px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.85rem">
-        <span>로딩 중...</span>
-      </div>
-      <div style="display:flex;gap:.4rem;margin-top:.6rem">
-        <button onclick="loadVix('1mo')" id="vix-btn-1mo" class="btn btn-ghost" style="font-size:.72rem;padding:.2rem .5rem">1개월</button>
-        <button onclick="loadVix('3mo')" id="vix-btn-3mo" class="btn btn-ghost" style="font-size:.72rem;padding:.2rem .5rem">3개월</button>
-        <button onclick="loadVix('6mo')" id="vix-btn-6mo" class="btn btn-ghost" style="font-size:.72rem;padding:.2rem .5rem">6개월</button>
-        <button onclick="loadVix('1y')"  id="vix-btn-1y"  class="btn btn-ghost" style="font-size:.72rem;padding:.2rem .5rem">1년</button>
-      </div>
-    </div>
-
-    <!-- 엔/달러 환율 + 엔캐리 경고 -->
-    <div class="card" style="margin-bottom:1.5rem">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem;flex-wrap:wrap;gap:.5rem">
-        <div>
-          <div style="font-size:1rem;font-weight:700;color:var(--text)">💴 엔/달러 환율 (USD/JPY)</div>
-          <div style="font-size:.75rem;color:var(--muted);margin-top:.1rem">급락 시 엔캐리 청산 신호</div>
-        </div>
-        <div id="yen-alert" style="display:none;background:rgba(255,92,122,.15);border:1px solid rgba(255,92,122,.4);border-radius:20px;padding:.35rem .9rem;font-size:.78rem;font-weight:700;color:#ff5c7a">
-          ⚠️ 엔캐리 청산 경고
-        </div>
-      </div>
-      <div id="yen-meta" style="display:flex;gap:1.2rem;margin-bottom:.7rem;flex-wrap:wrap">
-        <div><span style="font-size:.68rem;color:var(--muted)">현재</span><br><span id="yen-current" style="font-size:1.4rem;font-weight:700;font-family:JetBrains Mono,monospace;color:var(--text)">--</span></div>
-        <div><span style="font-size:.68rem;color:var(--muted)">1개월 변화</span><br><span id="yen-chg" style="font-size:1rem;font-weight:600;font-family:JetBrains Mono,monospace">--</span></div>
-        <div><span style="font-size:.68rem;color:var(--muted)">1주 변화</span><br><span id="yen-chg-1w" style="font-size:1rem;font-weight:600;font-family:JetBrains Mono,monospace">--</span></div>
-      </div>
-      <div id="yen-chart" style="min-height:130px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.85rem">로딩 중...</div>
-      <div style="display:flex;gap:.4rem;margin-top:.6rem;flex-wrap:wrap">
-        <button onclick="loadYen('3mo')" id="yen-btn-3mo" class="btn btn-primary" style="font-size:.72rem;padding:.2rem .5rem">3개월</button>
-        <button onclick="loadYen('6mo')" id="yen-btn-6mo" class="btn btn-ghost" style="font-size:.72rem;padding:.2rem .5rem">6개월</button>
-        <button onclick="loadYen('1y')"  id="yen-btn-1y"  class="btn btn-ghost" style="font-size:.72rem;padding:.2rem .5rem">1년</button>
-      </div>
-    </div>
-
-    <!-- S&P 500 섹터 히트맵 (Finviz 스타일) -->
-    <div class="card" style="padding:0;overflow:hidden;margin-bottom:1.5rem">
-      <div style="padding:1rem 1.2rem .5rem;background:var(--surface)">
-        <div style="font-size:1rem;font-weight:700;color:var(--text)">🗺️ S&P 500 섹터 히트맵</div>
-        <div style="font-size:.78rem;color:var(--muted);margin-top:.2rem">시가총액 기준 크기 · 등락률 기준 색상 (초록=상승 / 빨강=하락)</div>
-      </div>
-      <div class="tradingview-widget-container" style="height:520px">
-        <div class="tradingview-widget-container__widget" style="height:100%"></div>
-        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-stock-heatmap.js" async>
-        {
-          "exchanges": [],
-          "dataSource": "SPX500",
-          "grouping": "sector",
-          "blockSize": "market_cap_basic",
-          "blockColor": "change",
-          "locale": "kr",
-          "symbolUrl": "",
-          "colorTheme": "dark",
-          "hasTopBar": true,
-          "isDataSetEnabled": true,
-          "isZoomEnabled": true,
-          "hasSymbolTooltip": true,
-          "isMonoSize": false,
-          "width": "100%",
-          "height": "520"
-        }
-        </script>
-      </div>
-    </div>
-
-    <!-- 크립토 히트맵 -->
-    <div class="card" style="padding:0;overflow:hidden;margin-bottom:1.5rem">
-      <div style="padding:1rem 1.2rem .5rem;background:var(--surface)">
-        <div style="font-size:.95rem;font-weight:700;color:var(--text)">₿ 크립토 시장</div>
-      </div>
-      <div class="tradingview-widget-container" style="height:400px">
-        <div class="tradingview-widget-container__widget" style="height:100%"></div>
-        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-crypto-coins-heatmap.js" async>
-        {
-          "dataSource": "Crypto",
-          "blockSize": "market_cap_calc",
-          "blockColor": "change",
-          "locale": "kr",
-          "colorTheme": "dark",
-          "width": "100%",
-          "height": "400"
-        }
-        </script>
-      </div>
-    </div>
-
-    <!-- 경제 캘린더 (커스텀: ForexFactory + 알림 기능) -->
-    <div class="card" style="padding:0;overflow:hidden">
-      <div style="padding:1rem 1.2rem .75rem;background:var(--surface);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem">
-        <div>
-          <div style="font-size:.95rem;font-weight:700;color:var(--text)">📅 경제 캘린더</div>
-          <div style="font-size:.78rem;color:var(--muted);margin-top:.2rem">FOMC · CPI · 금리 결정 등 주요 지표 · 한국시간(KST) 기준</div>
-        </div>
-        <div style="display:flex;align-items:center;gap:.4rem;flex-wrap:wrap">
-          <select id="econ-impact" onchange="loadEconCalendar()" style="font-size:.78rem;padding:.3rem .5rem;border-radius:7px">
-            <option value="all">전체</option>
-            <option value="high">🔴 높음만</option>
-            <option value="medium">🟡 중간 이상</option>
-          </select>
-          <select id="econ-period" onchange="loadEconCalendar()" style="font-size:.78rem;padding:.3rem .5rem;border-radius:7px">
-            <option value="thisweek">이번 주</option>
-            <option value="nextweek">다음 주</option>
-          </select>
-        </div>
-      </div>
-      <div id="econ-calendar-body" style="padding:.25rem .5rem 1rem">
-        <div style="text-align:center;padding:2.5rem;color:var(--muted);font-size:.85rem">로딩 중...</div>
-      </div>
-    </div>
-
-    <!-- 실적 캘린더 -->
-    <div class="card" style="padding:0;overflow:hidden">
-      <div style="padding:1rem 1.2rem .75rem;background:var(--surface);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem">
-        <div>
-          <div style="font-size:.95rem;font-weight:700;color:var(--text)">📊 실적 캘린더</div>
-          <div style="font-size:.78rem;color:var(--muted);margin-top:.2rem">관심 종목 실적 발표일 · 하루 전·당일 알림</div>
-        </div>
-        <div style="display:flex;gap:.4rem;flex-wrap:wrap">
-          <button onclick="syncEarnings()" style="padding:.3rem .75rem;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-size:.78rem;cursor:pointer;font-family:inherit">🔄 날짜 자동조회</button>
-          <button onclick="toggleEarningsAddForm()" style="padding:.3rem .75rem;border-radius:7px;border:1px solid var(--accent);background:rgba(108,138,255,.1);color:var(--accent);font-size:.78rem;cursor:pointer;font-family:inherit">+ 종목 추가</button>
-        </div>
-      </div>
-
-      <!-- 추가 폼 -->
-      <div id="earnings-add-form" style="display:none;padding:.75rem 1rem;background:var(--surface2);border-top:1px solid var(--border)">
-        <div style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:flex-end">
-          <div>
-            <div style="font-size:.72rem;color:var(--muted);margin-bottom:.25rem">시장</div>
-            <select id="earnings-market" onchange="onEarningsMarketChange()" style="font-size:.8rem;padding:.3rem .5rem;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--text)">
-              <option value="US">🇺🇸 미국</option>
-              <option value="KR">🇰🇷 한국</option>
-            </select>
-          </div>
-          <div style="position:relative">
-            <div style="font-size:.72rem;color:var(--muted);margin-bottom:.25rem">종목 검색</div>
-            <input id="earnings-search-input" placeholder="애플, AAPL..." autocomplete="off"
-              style="width:160px;font-size:.8rem;padding:.3rem .5rem;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--text)"
-              oninput="onEarningsSearchInput(this.value)"
-              onkeydown="onEarningsSearchKey(event)">
-            <input id="earnings-ticker" type="hidden">
-            <input id="earnings-company-name" type="hidden">
-            <div id="earnings-search-dropdown" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;min-width:220px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);z-index:9999;overflow:hidden"></div>
-          </div>
-          <div id="earnings-name-wrap" style="display:none">
-            <div style="font-size:.72rem;color:var(--muted);margin-bottom:.25rem">회사명</div>
-            <input id="earnings-name" placeholder="삼성전자" style="width:110px;font-size:.8rem;padding:.3rem .5rem;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--text)">
-          </div>
-          <div id="earnings-date-wrap" style="display:none">
-            <div style="font-size:.72rem;color:var(--muted);margin-bottom:.25rem">실적 발표일</div>
-            <input id="earnings-date" type="date" style="font-size:.8rem;padding:.3rem .5rem;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--text)">
-          </div>
-          <button onclick="addEarnings()" style="padding:.32rem .9rem;border-radius:7px;border:none;background:var(--accent);color:#fff;font-size:.8rem;cursor:pointer;font-family:inherit;height:31px">추가</button>
-          <button onclick="toggleEarningsAddForm()" style="padding:.32rem .7rem;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:.8rem;cursor:pointer;font-family:inherit;height:31px">취소</button>
-        </div>
-        <div id="earnings-selected-badge" style="display:none;margin-top:.5rem;font-size:.78rem;color:var(--accent)"></div>
-      </div>
-
-      <div id="earnings-list-body" style="padding:.25rem .5rem 1rem">
-        <div style="text-align:center;padding:2.5rem;color:var(--muted);font-size:.85rem">로딩 중...</div>
-      </div>
-    </div>
-  </div>
 
   <!-- DART 공시 알림 -->
   <div class="page" id="page-bot-settings">
@@ -2748,12 +2511,12 @@ function showPage(id, el) {
   if(el) el.classList.add('active');
   try { history.replaceState(null, '', '#' + id); } catch(e) {}
   // 바텀 네비 active 동기화
-  ['dashboard','budget','assets','market'].forEach(function(k){
+  ['dashboard','budget','assets','inv-study'].forEach(function(k){
     var b = document.getElementById('bn-'+k);
     if(b) b.classList.toggle('active', k===id);
   });
   var more = document.getElementById('bn-more');
-  if(more) more.classList.toggle('active', !['dashboard','budget','assets','market'].includes(id));
+  if(more) more.classList.toggle('active', !['dashboard','budget','assets','inv-study'].includes(id));
   if(id==='dashboard') refreshDashboard();
   if(id==='calendar') renderCalendar();
   if(id==='budget') { renderBudget(); }
@@ -2762,9 +2525,8 @@ function showPage(id, el) {
   if(id==='bot-settings') { renderBotSettings(); }
   if(id==='gifts')       { renderGiftList(); }
   if(id==='condolences') { renderCondolenceList(); }
-  if(id==='market')  { loadVix('1mo'); loadYen('3mo'); loadEconCalendar(); loadEarningsCalendar(); }
   if(id==='inv-status') { renderInvStatus(); }
-  if(id==='inv-study') { renderWatchStocks(); }
+  if(id==='inv-study') { renderWatchStocks(); prefetchKis(); }
   if(id==='mock-invest') { syncAndRenderMockInvest(); }
   if(id==='invest-terms') { renderInvestTerms(); }
   if(id==='compound') { renderCompound(); }
@@ -4601,176 +4363,6 @@ async function fetchPeRatio() {
   }
 }
 
-async function loadVix(range) {
-  currentVixRange = range || currentVixRange;
-  ['1mo','3mo','6mo','1y'].forEach(function(r){
-    var b = document.getElementById('vix-btn-'+r);
-    if(b) b.style.color = r===currentVixRange ? 'var(--accent)' : '';
-  });
-  var chartEl = document.getElementById('vix-chart');
-  if(!chartEl) return;
-  chartEl.innerHTML = '<span style="color:var(--muted);font-size:.85rem">로딩 중...</span>';
-
-  try {
-    var res = await fetchWithTimeout('/api/vix?range='+currentVixRange, 10000);
-    if(!res || !res.ok) throw new Error('서버 오류');
-    var data = await res.json();
-    if(data.error) throw new Error(data.error);
-
-    var pts = data.pts || [];
-    var timestamps = pts.map(function(p){ return p.ts; });
-    var closes = pts.map(function(p){ return p.v; });
-
-    // 현재값
-    var current = data.current || 0;
-    var prev = data.prev || current;
-    var chg = current - prev;
-    var chgPct = prev ? (chg/prev*100) : 0;
-
-    var badge = document.getElementById('vix-badge');
-    var changeEl = document.getElementById('vix-change');
-    var levelEl = document.getElementById('vix-level');
-    var color = current >= 40 ? '#ff5c7a' : current >= 30 ? '#ff9940' : current >= 20 ? '#ffc850' : '#52d9a3';
-    if(badge) { badge.textContent = current.toFixed(2); badge.style.color = color; }
-    if(changeEl) {
-      var sign = chg >= 0 ? '+' : '';
-      changeEl.textContent = sign+chg.toFixed(2)+' ('+sign+chgPct.toFixed(2)+'%)';
-      changeEl.style.color = chg >= 0 ? 'var(--danger)' : 'var(--success)'; // VIX 상승=위험
-    }
-    if(levelEl) {
-      var lvl = current >= 40 ? '🔴 극공포' : current >= 30 ? '🟠 공포' : current >= 20 ? '🟡 주의' : '🟢 안정';
-      levelEl.textContent = lvl; levelEl.style.color = color;
-    }
-
-    // 유효한 데이터만 필터
-    pts = pts.filter(function(p){ return p && p.v != null; });
-    if(pts.length < 2){ chartEl.innerHTML='<span style="color:var(--muted);font-size:.8rem">데이터 없음</span>'; return; }
-
-    // SVG 차트
-    var svgW=540, svgH=130, pL=42, pR=10, pT=10, pB=22;
-    var gW=svgW-pL-pR, gH=svgH-pT-pB;
-    var vals = pts.map(function(p){return p.v;});
-    var maxV = Math.max.apply(null,vals), minV = Math.min.apply(null,vals);
-    var range2 = maxV-minV || 1;
-    maxV += range2*0.08; minV -= range2*0.08;
-    var n = pts.length;
-    function px(i){return pL+(i/(n-1))*gW;}
-    function py(v){return pT+gH-((v-minV)/(maxV-minV))*gH;}
-
-    var linePath = pts.map(function(p,i){return (i===0?'M':'L')+px(i).toFixed(1)+','+py(p.v).toFixed(1);}).join(' ');
-    var areaPath = linePath+' L'+px(n-1).toFixed(1)+','+(pT+gH)+' L'+px(0).toFixed(1)+','+(pT+gH)+' Z';
-
-    // 위험 레벨 가이드라인 (20, 30, 40)
-    var guides = [
-      {v:20, label:'20', clr:'rgba(82,217,163,.5)'},
-      {v:30, label:'30', clr:'rgba(255,153,64,.5)'},
-      {v:40, label:'40', clr:'rgba(255,92,122,.5)'},
-    ].filter(function(g){return g.v>=minV&&g.v<=maxV;});
-
-    // x축 레이블 (균등 5개)
-    var xLabels = [];
-    var step = Math.floor((n-1)/4);
-    for(var j=0;j<=4;j++){
-      var idx = Math.min(j*step, n-1);
-      var d = new Date(pts[idx].ts*1000);
-      xLabels.push({i:idx, label:(d.getMonth()+1)+'/'+(d.getDate())});
-    }
-
-    var svg = '<svg viewBox="0 0 '+svgW+' '+svgH+'" style="width:100%;height:auto;display:block" xmlns="http://www.w3.org/2000/svg">'+
-      '<defs><linearGradient id="vg" x1="0" y1="0" x2="0" y2="1">'+
-        '<stop offset="0%" stop-color="'+color+'" stop-opacity=".35"/>'+
-        '<stop offset="100%" stop-color="'+color+'" stop-opacity=".02"/>'+
-      '</linearGradient></defs>'+
-      guides.map(function(g){
-        var gy=py(g.v).toFixed(1);
-        return '<line x1="'+pL+'" y1="'+gy+'" x2="'+(pL+gW)+'" y2="'+gy+'" stroke="'+g.clr+'" stroke-width="1" stroke-dasharray="3,3"/>'+
-               '<text x="'+(pL-3)+'" y="'+(parseFloat(gy)+4)+'" text-anchor="end" font-size="9" fill="'+g.clr+'">'+g.label+'</text>';
-      }).join('')+
-      '<path d="'+areaPath+'" fill="url(#vg)"/>'+
-      '<path d="'+linePath+'" fill="none" stroke="'+color+'" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>'+
-      // 최신 점
-      '<circle cx="'+px(n-1).toFixed(1)+'" cy="'+py(pts[n-1].v).toFixed(1)+'" r="3.5" fill="'+color+'"/>'+
-      xLabels.map(function(xl){
-        return '<text x="'+px(xl.i).toFixed(1)+'" y="'+(pT+gH+16)+'" text-anchor="middle" font-size="9" fill="rgba(123,130,168,.7)">'+xl.label+'</text>';
-      }).join('')+
-      '</svg>';
-    chartEl.innerHTML = svg;
-  } catch(e) {
-    chartEl.innerHTML = '<span style="color:var(--muted);font-size:.82rem">데이터를 불러오지 못했어요 ('+e.message+')</span>';
-  }
-}
-
-// ── 엔/달러 환율 ──
-var _yenRange = '3mo';
-async function loadYen(range) {
-  _yenRange = range || _yenRange;
-  ['3mo','6mo','1y'].forEach(function(r) {
-    var b = document.getElementById('yen-btn-'+r);
-    if(b) { b.className = r === _yenRange ? 'btn btn-primary' : 'btn btn-ghost'; b.style.cssText='font-size:.72rem;padding:.2rem .5rem'; }
-  });
-  var chartEl = document.getElementById('yen-chart');
-  if(!chartEl) return;
-  chartEl.innerHTML = '<span style="color:var(--muted);font-size:.85rem">로딩 중...</span>';
-  try {
-    // Yahoo Finance: USDJPY=X
-    var res = await fetchWithTimeout('/api/vix?ticker=USDJPY%3DX&range='+_yenRange, 12000);
-    if(!res || !res.ok) throw new Error('서버 오류');
-    var data = await res.json();
-    if(data.error) throw new Error(data.error);
-    var pts = (data.pts || []).filter(function(p){ return p && p.v != null; });
-    if(pts.length < 2) { chartEl.innerHTML='<span style="color:var(--muted);font-size:.8rem">데이터 없음</span>'; return; }
-
-    var current = data.current || pts[pts.length-1].v;
-    var oldest  = pts[0].v;
-    var weekAgo = pts.length >= 5 ? pts[pts.length-5].v : oldest;
-    var chgMo   = current - oldest;
-    var chgWk   = current - weekAgo;
-    var chgMoPct = oldest ? (chgMo/oldest*100) : 0;
-    var chgWkPct = weekAgo ? (chgWk/weekAgo*100) : 0;
-
-    var curEl = document.getElementById('yen-current');
-    var chgEl = document.getElementById('yen-chg');
-    var chgWEl = document.getElementById('yen-chg-1w');
-    var alertEl = document.getElementById('yen-alert');
-    if(curEl) curEl.textContent = current.toFixed(2);
-    var sign = function(v){ return v>=0?'+':''; };
-    if(chgEl) { chgEl.textContent = sign(chgMo)+chgMo.toFixed(2)+' ('+sign(chgMoPct)+chgMoPct.toFixed(1)+'%)'; chgEl.style.color=chgMo>=0?'var(--danger)':'var(--success)'; }
-    if(chgWEl){ chgWEl.textContent= sign(chgWk)+chgWk.toFixed(2)+' ('+sign(chgWkPct)+chgWkPct.toFixed(1)+'%)'; chgWEl.style.color=chgWk>=0?'var(--danger)':'var(--success)'; }
-    // 엔캐리 청산 경고: 1주 -2% 이상 or 1개월 -5% 이상 하락 (엔화 강세)
-    if(alertEl) alertEl.style.display = (chgWkPct <= -2 || chgMoPct <= -5) ? 'block' : 'none';
-
-    // SVG 차트
-    var svgW=540, svgH=120, pL=50, pR=10, pT=8, pB=20;
-    var gW=svgW-pL-pR, gH=svgH-pT-pB;
-    var vals=pts.map(function(p){return p.v;});
-    var maxV=Math.max.apply(null,vals), minV=Math.min.apply(null,vals);
-    var rng=maxV-minV||1; maxV+=rng*.05; minV-=rng*.05;
-    var n=pts.length;
-    function px(i){return pL+(i/(n-1))*gW;}
-    function py(v){return pT+gH-((v-minV)/(maxV-minV))*gH;}
-    var color='#60a5fa';
-    var linePath=pts.map(function(p,i){return(i===0?'M':'L')+px(i).toFixed(1)+','+py(p.v).toFixed(1);}).join(' ');
-    var areaPath=linePath+' L'+px(n-1).toFixed(1)+','+(pT+gH)+' L'+px(0).toFixed(1)+','+(pT+gH)+' Z';
-    var yLabels=[minV+(maxV-minV)*.25,minV+(maxV-minV)*.5,minV+(maxV-minV)*.75].map(function(v){
-      return '<line x1="'+pL+'" y1="'+py(v).toFixed(1)+'" x2="'+(pL+gW)+'" y2="'+py(v).toFixed(1)+'" stroke="rgba(255,255,255,.07)" stroke-width="1"/>'+
-             '<text x="'+(pL-3)+'" y="'+(parseFloat(py(v).toFixed(1))+4)+'" text-anchor="end" font-size="9" fill="rgba(123,130,168,.7)">'+v.toFixed(1)+'</text>';
-    }).join('');
-    var step=Math.floor((n-1)/4);
-    var xLabels='';
-    for(var j=0;j<=4;j++){var idx=Math.min(j*step,n-1);var d=new Date(pts[idx].ts*1000);xLabels+='<text x="'+px(idx).toFixed(1)+'" y="'+(pT+gH+14)+'" text-anchor="middle" font-size="9" fill="rgba(123,130,168,.7)">'+(d.getMonth()+1)+'/'+(d.getDate())+'</text>';}
-    var svg='<svg viewBox="0 0 '+svgW+' '+svgH+'" style="width:100%;height:auto;display:block" xmlns="http://www.w3.org/2000/svg">'+
-      '<defs><linearGradient id="yg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="'+color+'" stop-opacity=".3"/><stop offset="100%" stop-color="'+color+'" stop-opacity=".02"/></linearGradient></defs>'+
-      yLabels+
-      '<path d="'+areaPath+'" fill="url(#yg)"/>'+
-      '<path d="'+linePath+'" fill="none" stroke="'+color+'" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>'+
-      '<circle cx="'+px(n-1).toFixed(1)+'" cy="'+py(pts[n-1].v).toFixed(1)+'" r="3.5" fill="'+color+'"/>'+
-      xLabels+'</svg>';
-    chartEl.innerHTML = svg;
-  } catch(e) {
-    chartEl.innerHTML = '<span style="color:var(--muted);font-size:.82rem">데이터 불러오기 실패 ('+e.message+')</span>';
-  }
-}
-
 // ── STOCKS (REAL-TIME) ──
 const PROXIES = [
   url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
@@ -5604,7 +5196,7 @@ function onAuthSuccess(user, fromLogin) {
   if (userEl) userEl.style.display = 'flex';
   hideLockScreen();
   enforceGuestMode();
-  var _validPages = ['dashboard','budget','assets','market','inv-records','calendar','youtube','journal','bot-settings','realty','gifts','condolences','stock-analysis','hobby','report-notes'];
+  var _validPages = ['dashboard','budget','assets','inv-study','inv-records','calendar','youtube','journal','bot-settings','realty','gifts','condolences','stock-analysis','hobby','report-notes'];
   function navigateToHash(hash) {
     var h = (hash || location.hash).replace('#', '');
     if (h === 'dart-alerts') h = 'bot-settings';
@@ -5835,11 +5427,33 @@ function ensureLWC() {
   if (window.LightweightCharts) return Promise.resolve();
   if (!_lwcPromise) _lwcPromise = new Promise(function(ok, fail) {
     var s = document.createElement('script');
-    s.src = 'https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js';
+    s.src = 'https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js';
     s.onload = ok; s.onerror = function() { _lwcPromise = null; fail(new Error('차트 라이브러리 로드 실패')); };
     document.head.appendChild(s);
   });
   return _lwcPromise;
+}
+
+// 차트 데이터: 같은 요청이 겹치면 하나로 합치고, 받은 건 5분간 메모리에 둠
+var _kchCache = {}, _kchInflight = {};
+function fetchKisChartData(id, period) {
+  var key = id + '|' + period;
+  if (_kchInflight[key]) return _kchInflight[key];
+  _kchInflight[key] = fetchWithTimeout('/api/toss?action=kis-chart&id=' + id + '&period=' + period, 25000)
+    .then(function(res) { return res.json().then(function(d) {
+      if (!res.ok || d.error) throw new Error(d.error || ('HTTP ' + res.status));
+      d.hist = (d.hist || []).filter(function(h) { return h.v != null; });
+      _kchCache[key] = { at: Date.now(), d: d };
+      return d;
+    }); })
+    .finally(function() { delete _kchInflight[key]; });
+  return _kchInflight[key];
+}
+// 투자 공부 페이지에 들어오는 순간 지수 탭 데이터·차트 엔진을 미리 받아둠 (탭 누르면 바로 보이게)
+function prefetchKis() {
+  ensureLWC().catch(function() {});
+  loadKisIndex(false);
+  if (!_kchCache[_kchId + '|' + _kchRange]) fetchKisChartData(_kchId, _kchRange).catch(function() {});
 }
 
 async function loadKisChart() {
@@ -5850,12 +5464,14 @@ async function loadKisChart() {
   box.style.transition = 'opacity .2s';
   box.style.opacity = '.35';
   try {
-    var both = await Promise.all([ensureLWC(), fetchWithTimeout('/api/toss?action=kis-chart&id=' + _kchId + '&period=' + _kchRange, 25000)]);
-    var res = both[1], d = await res.json();
+    var key = _kchId + '|' + _kchRange;
+    var cached = _kchCache[key];
+    if (cached && Date.now() - cached.at < 300000 && window.LightweightCharts) {
+      _kchData = cached.d; drawKisChart(); return; // 한 번 본 지수/기간은 바로
+    }
+    var both = await Promise.all([ensureLWC(), fetchKisChartData(_kchId, _kchRange)]);
     if (seq !== _kchSeq) return; // 그 사이 다른 지수/기간을 눌렀으면 버림
-    if (!res.ok || d.error) throw new Error(d.error || ('HTTP ' + res.status));
-    d.hist = (d.hist || []).filter(function(h) { return h.v != null; });
-    _kchData = d;
+    _kchData = both[1];
     drawKisChart();
   } catch (e) {
     if (seq !== _kchSeq) return;
@@ -6144,7 +5760,10 @@ async function renderInvStatus() {
   if (!body) return;
   body.innerHTML = '<div style="text-align:center;color:var(--muted);padding:2rem 0;font-size:.85rem">불러오는 중...</div>';
   try {
-    var res = await fetchWithTimeout('/api/toss?action=kis-holdings', 15000);
+    // 계좌 조회는 서버에서 오너 로그인 토큰을 검증함
+    var sess = supa ? (await supa.auth.getSession()).data.session : null;
+    var res = await fetchWithTimeout('/api/toss?action=kis-holdings', 15000,
+      { headers: sess ? { Authorization: 'Bearer ' + sess.access_token } : {} });
     var json = await res.json();
     if (!res.ok) throw new Error((json && json.error) || ('HTTP ' + res.status));
     var r = json.result || {};
@@ -6685,315 +6304,6 @@ async function renderBotLog() {
       (x.status === 'queued' ? '<span class="bot-badge">모아보기 대기</span>' : x.status === 'pending' ? '<span class="bot-badge">보내는 중</span>' : '') +
       '<span style="color:var(--muted);font-size:.72rem;white-space:nowrap">' + when + '</span></div>';
   }).join('');
-}
-
-// ── 경제 캘린더 ──
-async function loadEconCalendar() {
-  var period = (document.getElementById('econ-period') || {}).value || 'thisweek';
-  var impactFilter = (document.getElementById('econ-impact') || {}).value || 'all';
-  var body = document.getElementById('econ-calendar-body');
-  if(!body) return;
-  body.innerHTML = '<div style="text-align:center;padding:3rem;color:var(--muted)">📅 불러오는 중...</div>';
-
-  try {
-    var res = await fetchWithTimeout('/api/economic-calendar?period='+period, 12000);
-    if(!res || !res.ok) throw new Error('HTTP '+(res?res.status:'?'));
-    var d = await res.json();
-    if(d.error) throw new Error(d.error);
-
-    var events = d.events || [];
-
-    if(d.notice) {
-      body.innerHTML = '<div style="text-align:center;padding:3rem;color:var(--muted);font-size:.85rem">📭 '+d.notice+'</div>';
-      return;
-    }
-
-    // 중요도 필터
-    if(impactFilter === 'high') events = events.filter(function(e){return e.impact === 'High';});
-    else if(impactFilter === 'medium') events = events.filter(function(e){return e.impactOrd >= 2;});
-
-    if(!events.length) {
-      body.innerHTML = '<div style="text-align:center;padding:3rem;color:var(--muted)">해당 기간에 일정이 없어요</div>';
-      return;
-    }
-
-    // 날짜별 그룹
-    var grouped = {};
-    events.forEach(function(e){
-      var k = e.dateStr;
-      if(!grouped[k]) grouped[k] = [];
-      grouped[k].push(e);
-    });
-
-    var impactColor = { High:'var(--danger)', Medium:'var(--accent4)', Low:'var(--border)' };
-
-    var html = '<div class="table-wrap"><table style="width:100%;border-collapse:collapse;font-size:.83rem">';
-    html += '<thead><tr style="border-bottom:2px solid var(--border)">';
-    html += '<th style="padding:.5rem .7rem;text-align:left;color:var(--muted);font-weight:500;white-space:nowrap">날짜</th>';
-    html += '<th style="padding:.5rem .7rem;text-align:left;color:var(--muted);font-weight:500;white-space:nowrap">시간</th>';
-    html += '<th style="padding:.5rem .7rem;text-align:left;color:var(--muted);font-weight:500">국가</th>';
-    html += '<th style="padding:.5rem .7rem;text-align:left;color:var(--muted);font-weight:500">지표명</th>';
-    html += '<th style="padding:.5rem .7rem;text-align:center;color:var(--muted);font-weight:500;white-space:nowrap">중요도</th>';
-    html += '<th style="padding:.5rem .7rem;text-align:right;color:var(--muted);font-weight:500;white-space:nowrap">실제</th>';
-    html += '<th style="padding:.5rem .7rem;text-align:right;color:var(--muted);font-weight:500;white-space:nowrap">예측</th>';
-    html += '<th style="padding:.5rem .7rem;text-align:right;color:var(--muted);font-weight:500;white-space:nowrap">이전</th>';
-    html += '</tr></thead><tbody>';
-
-    var prevDate = '';
-    events.forEach(function(e){
-      var dateCell = e.dateStr !== prevDate ? e.dateStr : '';
-      prevDate = e.dateStr;
-      var icolor = impactColor[e.impact] || 'var(--border)';
-      var actualColor = 'var(--text)';
-      if(e.actual && e.forecast) {
-        var a = parseFloat(e.actual), f = parseFloat(e.forecast);
-        if(!isNaN(a) && !isNaN(f)) actualColor = a >= f ? 'var(--accent3)' : 'var(--danger)';
-      }
-      html += '<tr style="border-bottom:1px solid var(--border);transition:background .15s" onmouseover="this.style.background=\'rgba(108,138,255,.05)\'" onmouseout="this.style.background=\'\'">'+
-        '<td style="padding:.55rem .7rem;color:var(--muted);white-space:nowrap;font-size:.78rem">'+dateCell+'</td>'+
-        '<td style="padding:.55rem .7rem;color:var(--muted);white-space:nowrap;font-family:JetBrains Mono,monospace;font-size:.78rem">'+e.timeStr+'</td>'+
-        '<td style="padding:.55rem .7rem;white-space:nowrap;font-size:.78rem">'+e.countryKo+'</td>'+
-        '<td style="padding:.55rem .7rem">'+
-          '<div style="color:var(--text);font-weight:500">'+e.titleKo+'</div>'+
-          (e.titleKo !== e.title ? '<div style="color:var(--muted);font-size:.72rem;margin-top:.1rem">'+e.title+'</div>' : '')+
-        '</td>'+
-        '<td style="padding:.55rem .7rem;text-align:center">'+
-          '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+icolor+'"></span>'+
-          '<span style="font-size:.72rem;color:var(--muted);margin-left:.3rem">'+e.impactKo+'</span>'+
-        '</td>'+
-        '<td style="padding:.55rem .7rem;text-align:right;font-family:JetBrains Mono,monospace;color:'+actualColor+';font-weight:600">'+
-          (e.actual || '<span style="color:var(--muted)">—</span>')+
-        '</td>'+
-        '<td style="padding:.55rem .7rem;text-align:right;font-family:JetBrains Mono,monospace;color:var(--muted)">'+
-          (e.forecast || '—')+
-        '</td>'+
-        '<td style="padding:.55rem .7rem;text-align:right;font-family:JetBrains Mono,monospace;color:var(--muted)">'+
-          (e.previous || '—')+
-        '</td>'+
-      '</tr>';
-    });
-
-    html += '</tbody></table></div>';
-    body.innerHTML = html;
-  } catch(e) {
-    body.innerHTML = '<div style="text-align:center;padding:3rem;color:var(--danger)">⚠️ 불러오기 실패: '+e.message+'</div>';
-  }
-}
-
-// ── 실적 캘린더 ──
-var _earningsSearchTimer = null;
-var _earningsSearchIdx = -1;
-
-function toggleEarningsAddForm() {
-  var f = document.getElementById('earnings-add-form');
-  if (!f) return;
-  var opening = f.style.display === 'none';
-  f.style.display = opening ? '' : 'none';
-  if (opening) {
-    earningsResetForm();
-    setTimeout(function() { document.getElementById('earnings-search-input').focus(); }, 50);
-  }
-}
-function earningsResetForm() {
-  document.getElementById('earnings-search-input').value = '';
-  document.getElementById('earnings-ticker').value = '';
-  document.getElementById('earnings-company-name').value = '';
-  document.getElementById('earnings-selected-badge').style.display = 'none';
-  document.getElementById('earnings-search-dropdown').style.display = 'none';
-  _earningsSearchIdx = -1;
-  _earningsSelSub = '';
-}
-var _earningsSelSub = '';
-function onEarningsMarketChange() {
-  var mkt = (document.getElementById('earnings-market') || {}).value;
-  document.getElementById('earnings-name-wrap').style.display = 'none';
-  document.getElementById('earnings-date-wrap').style.display = 'none';
-  document.getElementById('earnings-search-input').placeholder = mkt === 'KR' ? '삼성전자, 005930...' : '애플, AAPL...';
-  earningsResetForm();
-}
-function onEarningsSearchInput(val) {
-  var mkt = (document.getElementById('earnings-market') || {}).value;
-  clearTimeout(_earningsSearchTimer);
-  document.getElementById('earnings-ticker').value = '';
-  document.getElementById('earnings-company-name').value = '';
-  document.getElementById('earnings-selected-badge').style.display = 'none';
-  if (!val.trim()) { document.getElementById('earnings-search-dropdown').style.display = 'none'; return; }
-  _earningsSearchTimer = setTimeout(function() { doEarningsSearch(val.trim(), mkt); }, 280);
-}
-async function doEarningsSearch(q, market) {
-  var dd = document.getElementById('earnings-search-dropdown');
-  dd.innerHTML = '<div style="padding:.6rem 1rem;font-size:.8rem;color:var(--muted)">검색 중...</div>';
-  dd.style.display = '';
-  try {
-    var r = await fetch('/api/economic-calendar?action=earnings-search&q='+encodeURIComponent(q)+'&market='+encodeURIComponent(market||'US'));
-    var d = await r.json();
-    if (d.error) {
-      dd.innerHTML = '<div style="padding:.6rem 1rem;font-size:.8rem;color:var(--danger)">⚠️ ' + d.error + '</div>';
-      return;
-    }
-    var results = d.results || [];
-    if (!results.length) {
-      dd.innerHTML = '<div style="padding:.6rem 1rem;font-size:.8rem;color:var(--muted)">검색 결과 없음</div>';
-      return;
-    }
-    dd.innerHTML = results.map(function(item, i) {
-      var sub = (item.sub || '').replace(/'/g,"\\'");
-      return '<div data-idx="'+i+'" data-ticker="'+item.ticker+'" data-name="'+item.name+'" data-sub="'+pEsc(item.sub||'')+'" '+
-        'onclick="selectEarningsTicker(\''+item.ticker+'\',\''+item.name.replace(/'/g,"\\'")+'\',\''+sub+'\')" '+
-        'onmouseover="highlightEarningsItem('+i+')" '+
-        'style="padding:.5rem 1rem;cursor:pointer;font-size:.82rem;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border)">'+
-        '<span style="color:var(--text)">'+item.name+(item.sub?' <span style="color:var(--muted);font-size:.72rem">('+item.sub+')</span>':'')+'</span>'+
-        '<span style="color:var(--accent);font-family:JetBrains Mono,monospace;font-size:.75rem;margin-left:.5rem">'+item.ticker+'</span>'+
-        '</div>';
-    }).join('');
-    _earningsSearchIdx = -1;
-  } catch(e) {
-    dd.innerHTML = '<div style="padding:.6rem 1rem;font-size:.8rem;color:var(--danger)">오류: '+e.message+'</div>';
-  }
-}
-function highlightEarningsItem(idx) {
-  var dd = document.getElementById('earnings-search-dropdown');
-  dd.querySelectorAll('[data-idx]').forEach(function(el) {
-    el.style.background = el.dataset.idx == idx ? 'rgba(108,138,255,.12)' : '';
-  });
-  _earningsSearchIdx = idx;
-}
-function onEarningsSearchKey(e) {
-  var dd = document.getElementById('earnings-search-dropdown');
-  var items = dd.querySelectorAll('[data-idx]');
-  if (!items.length) return;
-  if (e.key === 'ArrowDown') { e.preventDefault(); highlightEarningsItem(Math.min(_earningsSearchIdx+1, items.length-1)); }
-  else if (e.key === 'ArrowUp') { e.preventDefault(); highlightEarningsItem(Math.max(_earningsSearchIdx-1, 0)); }
-  else if (e.key === 'Enter') {
-    e.preventDefault();
-    var idx = _earningsSearchIdx >= 0 ? _earningsSearchIdx : 0;
-    var el = dd.querySelector('[data-idx="'+idx+'"]');
-    if (el) selectEarningsTicker(el.dataset.ticker, el.dataset.name, el.dataset.sub);
-  } else if (e.key === 'Escape') {
-    dd.style.display = 'none';
-  }
-}
-function selectEarningsTicker(ticker, name, sub) {
-  document.getElementById('earnings-ticker').value = ticker;
-  document.getElementById('earnings-company-name').value = name;
-  document.getElementById('earnings-search-input').value = ticker;
-  document.getElementById('earnings-search-dropdown').style.display = 'none';
-  _earningsSelSub = sub || '';
-  var badge = document.getElementById('earnings-selected-badge');
-  badge.textContent = '✅ ' + name + ' (' + ticker + ') 선택됨';
-  badge.style.display = '';
-}
-async function addEarnings() {
-  var ticker = (document.getElementById('earnings-ticker').value || '').trim().toUpperCase();
-  var uiMarket = (document.getElementById('earnings-market') || {}).value || 'US';
-  var name   = (document.getElementById('earnings-company-name').value || '').trim();
-  if (!ticker) return showToast('종목을 검색해서 선택해주세요', 'error');
-  var isKosdaq = uiMarket === 'KR' && (_earningsSelSub === '코스닥' || _earningsSelSub === 'KOSDAQ');
-  var market = isKosdaq ? 'KRQ' : uiMarket;
-  showToast('추가 중...');
-  try {
-    var r = await fetch('/api/economic-calendar?action=earnings-add', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ticker, market, company_name: name || undefined }),
-    });
-    var d = await r.json();
-    if (d.error) throw new Error(d.error);
-    toggleEarningsAddForm();
-    showToast('✅ ' + (d.company_name || ticker) + ' 추가! 실적일 조회 중...', 'success');
-    loadEarningsCalendar();
-  } catch(e) { showToast('추가 실패: ' + e.message, 'error'); }
-}
-async function removeEarnings(ticker) {
-  if (!confirm(ticker + ' 을(를) 실적 목록에서 삭제할까요?')) return;
-  try {
-    await fetch('/api/economic-calendar?action=earnings-add', {
-      method: 'DELETE', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ticker }),
-    });
-    showToast('🗑️ 삭제됐어요');
-    loadEarningsCalendar();
-  } catch(e) { showToast('삭제 실패: ' + e.message, 'error'); }
-}
-async function syncEarnings(silent) {
-  try {
-    var r = await fetch('/api/economic-calendar?action=earnings-sync', { method: 'POST' });
-    var d = await r.json();
-    if (d.error) throw new Error(d.error);
-    if (!silent) {
-      if (d.found === 0) showToast('📭 아직 확정된 실적 날짜가 없어요', 'info');
-      else showToast('🔄 ' + d.synced + '건 날짜 업데이트 완료', 'success');
-    }
-    loadEarningsCalendar();
-  } catch(e) { showToast('동기화 실패: ' + e.message, 'error'); }
-}
-async function loadEarningsCalendar() {
-  var body = document.getElementById('earnings-list-body');
-  if (!body) return;
-  try {
-    var r = await fetch('/api/economic-calendar?action=earnings-list');
-    var d = await r.json();
-    if (d.error) throw new Error(d.error);
-    var items = d.items || [];
-    if (!items.length) {
-      body.innerHTML = '<div style="text-align:center;padding:2.5rem;color:var(--muted);font-size:.85rem">+ 종목 추가 버튼으로 관심 종목을 등록해보세요</div>';
-      return;
-    }
-    var today = new Date().toISOString().slice(0,10);
-    var html = '<div style="padding:.25rem .5rem">';
-    items.forEach(function(item) {
-      var ev = item.event;
-      var dateLabel = '—', daysLeft = '', dateBadgeColor = 'var(--muted)', nameColor = 'var(--text)', isImminent = false;
-      if (ev && ev.report_date) {
-        var isAMC = ev.report_time && ev.report_time.includes('AMC');
-        var isBMO = ev.report_time && ev.report_time.includes('BMO');
-        // KST 기준 날짜: AMC는 미국 날짜 +1일이 한국 날짜
-        var kstDate = new Date(ev.report_date + 'T00:00:00Z');
-        if (isAMC) kstDate = new Date(kstDate.getTime() + 86400000);
-        var kstDateStr = kstDate.toISOString().slice(0,10);
-        var diff = Math.round((new Date(kstDateStr) - new Date(today)) / 86400000);
-        var kstMM = (kstDate.getUTCMonth()+1) + '/' + kstDate.getUTCDate();
-        var timeStr = isAMC ? '새벽 5-6시' : isBMO ? '밤 10-11시' : '';
-        if (diff < 0) dateLabel = '발표 완료';
-        else if (diff === 0) dateLabel = '오늘 ' + timeStr + ' (KST)';
-        else if (diff === 1) dateLabel = '내일 ' + timeStr + ' (KST)';
-        else dateLabel = kstMM + ' ' + timeStr + ' (KST)  ·  ' + diff + '일 후';
-        // 발표 3일 이내 = 임박 → 빨간 글씨로 강조
-        if (diff >= 0 && diff <= 3) { isImminent = true; dateBadgeColor = 'var(--danger)'; nameColor = 'var(--danger)'; daysLeft = '🔴'; }
-        else if (diff > 3 && diff <= 7) daysLeft = '🟢';
-        if (ev.eps_estimate) dateLabel += '  ·  EPS 예상 $' + ev.eps_estimate;
-
-        // 알림 전송 예정 시간 (1시간 전 · 하루 전)
-        var mm = function(d) { return (d.getUTCMonth()+1) + '/' + d.getUTCDate(); };
-        var kstDayBefore = new Date(kstDate.getTime() - 86400000);
-        var h1, hDay;
-        if (isAMC)       { h1 = '04:00'; hDay = mm(kstDayBefore) + ' 05:00'; }
-        else if (isBMO)  { h1 = '21:00'; hDay = mm(kstDayBefore) + ' 22:00'; }
-        else             { h1 = '09:00'; hDay = mm(kstDayBefore) + ' 09:00'; }
-        ev._notifyStr = mm(kstDate) + ' ' + h1 + ' (1시간 전) · ' + hDay + ' (하루 전)';
-      }
-      var mktBadge = (item.market === 'KR' || item.market === 'KRQ')
-        ? '<span style="font-size:.68rem;background:rgba(255,99,99,.12);color:var(--danger);padding:.1rem .4rem;border-radius:4px;margin-left:.35rem">KR</span>'
-        : '<span style="font-size:.68rem;background:rgba(108,138,255,.12);color:var(--accent);padding:.1rem .4rem;border-radius:4px;margin-left:.35rem">US</span>';
-      html += '<div style="display:flex;align-items:center;justify-content:space-between;padding:.6rem .4rem;border-bottom:1px solid var(--border)">' +
-        '<div style="display:flex;align-items:center;gap:.5rem;min-width:0">' +
-          '<span style="font-size:.85rem">' + daysLeft + '</span>' +
-          '<div style="min-width:0">' +
-            '<div style="font-size:.88rem;font-weight:600;color:' + nameColor + '">' + item.company_name + mktBadge + (isImminent ? ' <span style="font-size:.65rem;color:var(--danger);border:1px solid var(--danger);border-radius:4px;padding:.05rem .3rem">발표 임박</span>' : '') + '</div>' +
-            '<div style="font-size:.75rem;color:var(--muted);margin-top:.15rem">' +
-              '<span style="font-family:JetBrains Mono,monospace">' + item.ticker + '</span>' +
-              '  ·  <span style="color:' + dateBadgeColor + '">' + dateLabel + '</span>' +
-            '</div>' +
-            (ev && ev._notifyStr ? '<div style="font-size:.72rem;color:var(--muted);margin-top:.1rem">🔔 알림: ' + ev._notifyStr + '</div>' : '') +
-          '</div>' +
-        '</div>' +
-        '<button onclick="removeEarnings(\'' + item.ticker + '\')" style="flex-shrink:0;padding:.25rem .6rem;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:.75rem;cursor:pointer">삭제</button>' +
-      '</div>';
-    });
-    html += '</div>';
-    body.innerHTML = html;
-  } catch(e) {
-    body.innerHTML = '<div style="text-align:center;padding:2.5rem;color:var(--danger);font-size:.85rem">⚠️ 불러오기 실패: ' + e.message + '</div>';
-  }
 }
 
 // ── CNN 공포·탐욕지수 ──

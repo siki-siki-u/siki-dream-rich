@@ -33,7 +33,7 @@ self.addEventListener('push', function(e) {
   var options = {
     body:   data.body   || '',
     tag:    data.tag    || 'econ-event',
-    data:   { url: data.url || '/?page=market' },
+    data:   { url: data.url || '/' },
     requireInteraction: false,
     vibrate: [200, 100, 200],
   };
