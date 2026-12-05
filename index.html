@@ -1789,7 +1789,8 @@ body.guest-mode #mock-list{filter:blur(7px);user-select:none;pointer-events:none
       .tc-tabs button{border:none;background:transparent;color:var(--t-sub);font-family:inherit;font-size:.9rem;font-weight:600;padding:.35rem .7rem;border-radius:8px;cursor:pointer}
       .tc-tabs button.on{background:rgba(255,255,255,.1);color:#fff}
       .tc-chart-box{position:relative;border-top:1px solid rgba(255,255,255,.06);margin:0 -1.4rem;padding:0 .4rem}
-      .tc-legend{position:absolute;top:.5rem;left:1rem;z-index:3;font-size:.74rem;color:var(--t-sub);line-height:1.6;pointer-events:none;text-shadow:0 0 4px #1b1f2c}
+      .tc-legend{position:absolute;top:.5rem;left:1rem;right:76px;z-index:3;font-size:.74rem;color:var(--t-sub);line-height:1.6;pointer-events:none;text-shadow:0 0 4px #1b1f2c}
+      .tc-legend .lg{white-space:nowrap;display:inline-block}
       .tc-legend b{font-weight:600;color:#e5e8eb;margin-right:.55rem}
       .tc-legend .ma{margin-right:.45rem;font-weight:600}
       .tc-chart{position:relative;height:440px}
@@ -1812,7 +1813,8 @@ body.guest-mode #mock-list{filter:blur(7px);user-select:none;pointer-events:none
         .tc-price{font-size:1.75rem}
         .tc-chart{height:360px}
         .tc-chart-box{margin:0 -1.1rem}
-        .tc-legend{left:.8rem;font-size:.7rem}
+        .tc-legend{left:.8rem;right:64px;font-size:.68rem;line-height:1.5}
+        .tc-legend b{margin-right:.4rem}
         .tc-grid{grid-template-columns:1fr 1fr}
       }
     </style>
@@ -5887,7 +5889,7 @@ function drawKisChart() {
     layout: { background: { type: 'solid', color: 'transparent' }, textColor: '#8b95a1', fontSize: 11,
       fontFamily: "'Pretendard Variable', Pretendard, 'Noto Sans KR', sans-serif" },
     grid: { vertLines: { color: 'rgba(255,255,255,.035)' }, horzLines: { color: 'rgba(255,255,255,.035)' } },
-    rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.12, bottom: hasVol ? 0.3 : 0.08 } },
+    rightPriceScale: { borderVisible: false, scaleMargins: { top: box.clientWidth < 600 ? 0.2 : 0.14, bottom: hasVol ? 0.3 : 0.08 } },
     timeScale: { borderVisible: false, rightOffset: 3, barSpacing: 6, fixLeftEdge: true,
       tickMarkFormatter: function(t, type) {
         var y = t.year, m = t.month, dd = t.day;
@@ -5903,12 +5905,22 @@ function drawKisChart() {
     handleScroll: { vertTouchDrag: false },
   });
 
-  var candle = chart.addCandlestickSeries({
-    upColor: K_RED, downColor: K_BLUE, borderVisible: false, wickUpColor: K_RED, wickDownColor: K_BLUE,
-    priceLineColor: '#8b95a1', priceLineStyle: 2,
-    priceFormat: { type: 'custom', minMove: Math.pow(10, -dec), formatter: fmt },
-  });
-  candle.setData(bars.map(function(b) { return { time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }; }));
+  // 시고저가를 안 주는 종목(금리 등)은 캔들이 납작해지므로 선 그래프로
+  var flat = bars.filter(function(b) { return b.high !== b.low; }).length < bars.length * 0.2;
+  var pf = { type: 'custom', minMove: Math.pow(10, -dec), formatter: fmt };
+  var candle;
+  if (flat) {
+    var lc = kCol(bars[bars.length - 1].close - bars[0].close);
+    candle = chart.addAreaSeries({ lineColor: lc, lineWidth: 2, topColor: lc === K_RED ? 'rgba(240,68,82,.18)' : 'rgba(49,130,246,.18)', bottomColor: 'rgba(0,0,0,0)',
+      priceLineColor: '#8b95a1', priceLineStyle: 2, priceFormat: pf, crosshairMarkerRadius: 4 });
+    candle.setData(bars.map(function(b) { return { time: b.time, value: b.close }; }));
+  } else {
+    candle = chart.addCandlestickSeries({
+      upColor: K_RED, downColor: K_BLUE, borderVisible: false, wickUpColor: K_RED, wickDownColor: K_BLUE,
+      priceLineColor: '#8b95a1', priceLineStyle: 2, priceFormat: pf,
+    });
+    candle.setData(bars.map(function(b) { return { time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }; }));
+  }
 
   // 이동평균선
   var maSeries = K_MA.map(function(m) {
@@ -5957,8 +5969,9 @@ function drawKisChart() {
   function showLegend(b) {
     if (!legend || !b) return;
     var col = b.close >= b.open ? K_RED : K_BLUE;
-    legend.innerHTML = '시작 <b>' + fmt(b.open) + '</b>고가 <b style="color:' + K_RED + '">' + fmt(b.high) + '</b>저가 <b style="color:' + K_BLUE + '">' + fmt(b.low) + '</b>종가 <b style="color:' + col + '">' + fmt(b.close) + '</b><br>' +
-      '이동평균선 ' + maSeries.map(function(m) { return '<span class="ma" style="color:' + m.c + '">' + m.n + '</span>'; }).join('');
+    var pair = function(k, v, c) { return '<span class="lg">' + k + ' <b' + (c ? ' style="color:' + c + '"' : '') + '>' + fmt(v) + '</b></span>'; };
+    legend.innerHTML = (flat ? pair('종가', b.close) : pair('시작', b.open) + pair('고가', b.high, K_RED) + pair('저가', b.low, K_BLUE) + pair('종가', b.close, col)) + '<br>' +
+      '<span class="lg">이동평균선 ' + maSeries.map(function(m) { return '<span class="ma" style="color:' + m.c + '">' + m.n + '</span>'; }).join('') + '</span>';
   }
   var byTime = bars.reduce(function(a, b) { a[b.time] = b; return a; }, {});
   showLegend(bars[bars.length - 1]);
@@ -5967,7 +5980,9 @@ function drawKisChart() {
     showLegend(t && byTime[t] ? byTime[t] : bars[bars.length - 1]);
   });
 
-  var n = bars.length, show = Math.min(n, K_VISIBLE[_kchRange] || 130);
+  // 폰처럼 좁은 화면은 처음에 보이는 봉 개수를 줄여서 덜 빽빽하게 (손가락으로 밀면 과거도 보임)
+  var narrow = box.clientWidth < 600;
+  var n = bars.length, show = Math.min(n, Math.round((K_VISIBLE[_kchRange] || 130) * (narrow ? 0.5 : 1)));
   chart.timeScale().setVisibleLogicalRange({ from: n - show - 0.5, to: n + 2 });
   chart.timeScale().subscribeVisibleLogicalRangeChange(function() { clearTimeout(window._kchMk); window._kchMk = setTimeout(markExtremes, 60); });
   markExtremes();
