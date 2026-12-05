@@ -57,27 +57,18 @@ async function handleKisHoldings(req, res) {
 var KIS_INDEX = [
   { group: '국내',   id: 'kospi',   name: '코스피',              div: 'U', code: '0001' },
   { group: '국내',   id: 'kosdaq',  name: '코스닥',              div: 'U', code: '1001' },
-  { group: '국내',   id: 'kospi200',name: '코스피 200',          div: 'U', code: '2001' },
   { group: '미국',   id: 'spx',     name: 'S&P 500',            div: 'N', code: 'SPX' },
-  { group: '미국',   id: 'comp',    name: '나스닥 종합',          div: 'N', code: 'COMP' },
   { group: '미국',   id: 'ndx',     name: '나스닥 100',          div: 'N', code: 'NDX' },
   { group: '미국',   id: 'dji',     name: '다우존스',             div: 'N', code: '.DJI' },
   { group: '미국',   id: 'sox',     name: '필라델피아 반도체',     div: 'N', code: 'SOX' },
-  { group: '미국',   id: 'vix',     name: 'VIX 공포지수',         div: 'N', code: 'VIX' },
   { group: '금리',   id: 'us10y',   name: '미국 10년물',          div: 'I', code: 'Y0202', rate: true },
   { group: '금리',   id: 'us30y',   name: '미국 30년물',          div: 'I', code: 'Y0201', rate: true },
   { group: '금리',   id: 'us1y',    name: '미국 1년물',           div: 'I', code: 'Y0203', rate: true },
-  { group: '금리',   id: 'kr3y',    name: '국고채 3년',           div: 'I', code: 'Y0101', rate: true },
-  { group: '금리',   id: 'jp10y',   name: '일본 10년물',          div: 'I', code: 'Y0207', rate: true },
   { group: '환율',   id: 'usdkrw',  name: '원/달러',              div: 'X', code: 'FX@KRW' },
-  { group: '환율',   id: 'usdjpy',  name: '엔/달러',              div: 'X', code: 'FX@JPY' },
-  { group: '아시아', id: 'nikkei',  name: '닛케이 225',           div: 'N', code: 'JP#NI225' },
-  { group: '아시아', id: 'shanghai',name: '상해종합',             div: 'N', code: 'SHANG' },
-  { group: '아시아', id: 'hscei',   name: '홍콩 H지수',           div: 'N', code: 'HSCE' },
 ];
 
 async function handleKisIndex(req, res) {
-  // 19개 동시 조회 (KIS 실전 계좌 초당 20건 — 넘치면 kis.quote가 잠깐 쉬고 재시도)
+  // 10개 동시 조회 (KIS 실전 계좌 초당 20건 — 넘치면 kis.quote가 잠깐 쉬고 재시도)
   var items = await Promise.all(KIS_INDEX.map(async function(it) {
     try {
       var q = it.div === 'U' ? await kis.domesticIndex(it.code, 45) : await kis.overseasIndex(it.div, it.code, 45);

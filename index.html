@@ -1563,7 +1563,8 @@ body.guest-mode #mock-list{filter:blur(7px);user-select:none;pointer-events:none
       .tc-seg button.on{background:rgba(255,255,255,.1);color:#fff}
       .tc-foot{font-size:.72rem;color:#5d6675;margin-top:.8rem;text-align:right}
       .tc-grp{font-size:1.05rem;font-weight:700;color:#fff;margin:.2rem .2rem .7rem}
-      .tc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.6rem;margin-bottom:1.6rem}
+      .tc-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.6rem;margin-bottom:1.6rem}
+      @media(max-width:900px){.kidx-card{padding:.85rem .8rem .7rem}.kidx-card .kc-price{font-size:1.05rem}.kidx-card .kc-chg{font-size:.74rem}}
       .kidx-card{background:var(--t-card);border-radius:16px;padding:1rem 1rem .8rem;cursor:pointer;min-width:0;transition:background .15s;border:none}
       .kidx-card:hover{background:var(--t-card-h)}
       .kidx-card.sel{background:var(--t-card-h);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18)}
@@ -5625,12 +5626,11 @@ async function loadKisIndex(force) {
     var res = await fetchWithTimeout('/api/toss?action=kis-index', 25000);
     var data = await res.json();
     if (!res.ok || data.error) throw new Error(data.error || ('HTTP ' + res.status));
-    var groups = {}, order = [];
-    (data.items || []).forEach(function(it) { _kidxItems[it.id] = it; if (!groups[it.group]) { groups[it.group] = []; order.push(it.group); } groups[it.group].push(it); });
-    var title = { '국내': '국내 지수', '미국': '미국 지수', '금리': '금리', '환율': '환율', '아시아': '아시아 지수' };
-    body.innerHTML = order.map(function(g) {
-      return '<div class="tc-grp">' + (title[g] || g) + '</div><div class="tc-grid">' +
-        groups[g].map(function(it) {
+    (data.items || []).forEach(function(it) { _kidxItems[it.id] = it; });
+    // 그룹 제목 없이 한 덩어리 격자 (PC 5칸×2줄, 폰 2칸×5줄 — 빈칸 없음)
+    body.innerHTML = [data.items || []].map(function(list) {
+      return '<div class="tc-grid">' +
+        list.map(function(it) {
           var sel = it.id === _kchId ? ' sel' : '';
           if (it.error) {
             return '<div class="kidx-card err' + sel + '" data-id="' + it.id + '"><div class="kc-name">' + pEsc(it.name) + '</div><div class="kc-price">잠시 후 다시 시도해 주세요</div></div>';
