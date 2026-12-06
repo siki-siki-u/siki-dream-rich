@@ -11,6 +11,10 @@
 ### 코드 품질
 - 더미 데이터로 UI만 먼저 만들고 DB 연결 나중에 하는 방식 금지
 
+### 배포
+- `vercel --prod` 등 CLI로 직접 배포 금지 — 두 PC(노트북 포함)에서 번갈아 작업하다 git과 실제 배포본이 어긋나는 사고가 있었음
+- 배포는 반드시 **git push → GitHub 연동 자동 배포**로만 할 것 (Vercel 프로젝트가 `siki-siki-u/siki-dream-rich`에 연결되어 있어 main에 push하면 자동 배포됨)
+
 ---
 
 ## ⚡ 실행 자율성
@@ -20,7 +24,7 @@
   - 파일 생성 / 수정 / 삭제
   - `npm install`, 패키지 추가
   - Supabase 마이그레이션 실행
-  - Vercel 배포 (`vercel --prod`)
+  - 작업 시작 전 `git pull`, 작업 후 `git commit` + `git push` (배포는 이걸로 자동 트리거됨)
 - 작업 완료 후 결과만 간단히 보고할 것
 
 ---
